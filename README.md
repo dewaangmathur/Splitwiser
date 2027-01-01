@@ -4,7 +4,7 @@ Split group expenses, settle up with a short list of payments, and tick payments
 
 ```
 index.html             The page. Open it, or deploy the repo root as a static site (no build step)
-css/                   base, sessions, editor, settle, responsive (loaded in that order)
+css/                   base, sessions, editor, settle, results, responsive (loaded in that order)
 js/core/               The maths. Never touches the page
   utils.js               Escaping, paise, dates
   settlement.js          Balances, guardians, blocked payments, who pays whom
@@ -12,9 +12,9 @@ js/core/               The maths. Never touches the page
 js/calculator/         The form for one session
   form.js                Members, expense groups, debts, loading and saving the form
   restrictions.js        Payment Restrictions window
-  results.js             Compute, receipt, copy, image download
 js/app/                Everything around the calculator
   store.js               Firebase: live sync, offline queue, logs
+  results.js             Results page, copy as text, image download
   effects.js             Money map and animations
   sessions.js            Session list, autosave, Settle up, People, History
 assets/                Images the page uses

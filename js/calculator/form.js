@@ -257,8 +257,7 @@ function getSessionData() {
 }
 
 function loadSessionData(data) {
-  for (const id of ['groups','customDebts','alreadyPaidList','guardianDisplay','output']) document.getElementById(id).innerHTML='';
-  document.getElementById('finalReceiptWrap').style.display='none';
+  for (const id of ['groups','customDebts','alreadyPaidList','guardianDisplay']) document.getElementById(id).innerHTML='';
   members=[]; membersText=''; triedMembers=data.members; guardianMap={}; restrictions=new Set();
   groupCount=0; customDebtCount=0; apCounters.global=0;
   document.getElementById('memberCount').innerText='Members added: 0';
@@ -286,4 +285,11 @@ function loadSessionData(data) {
   });
   data.debts.forEach(d=>{ addCustomDebt(); fill(`debt*_${customDebtCount}`,{From:d.from,To:d.to,Amt:d.amt,Desc:d.desc,Date:d.date}); });
   data.paid.forEach(d=>{ addAlreadyPaid(); fill(`ap*_${apCounters.global}`,{From:d.from,To:d.to,Amt:d.amt,Desc:d.desc,Date:d.date}); });
+}
+
+function compute() {
+  if (members.length === 0) { alert("Add members first!"); return; }
+  const problems = findInputProblems(readGroups(), readTransfers('debt', customDebtCount), readTransfers('ap', apCounters.global));
+  if (problems.length) { alert("Please fix these first:\n\n• " + problems.join("\n• ")); return; }
+  openResults();
 }

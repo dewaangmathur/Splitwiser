@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/sessions.css">
 <link rel="stylesheet" href="css/editor.css">
 <link rel="stylesheet" href="css/settle.css">
+<link rel="stylesheet" href="css/results.css">
 <link rel="stylesheet" href="css/responsive.css">
 </head>
 <body>
@@ -90,41 +91,6 @@
 <div class="compute-bar"><button onclick="compute()">Compute Settlements</button>
 <button class="btn-restrictions" onclick="openRestrictionsModal()">Payment Restrictions <span class="restriction-badge hidden" id="restrictionBadge">0</span></button></div>
 
-<!-- Results -->
-<div class="card" id="resultsCard">
-  <div class="results-header">
-    <h3>Results</h3>
-    <div class="result-actions" id="resultActions">
-      <button id="copyBtn" onclick="copyText()" class="btn-copy">Copy as Text</button>
-      <button id="dlBtn" onclick="downloadImage()" class="btn-download">Download as Image</button>
-    </div>
-  </div>
-  <pre id="output"></pre>
-
-  <!-- ── Receipt-style Final Transactions Box ── -->
-  <div id="finalReceiptWrap">
-    <div class="receipt-card" id="finalReceiptCard">
-      <div class="receipt-banner">
-                <div>
-          <div class="receipt-banner-title">Final Settlement Summary</div>
-          <div class="receipt-banner-sub">What everyone actually needs to pay</div>
-        </div>
-      </div>
-      <div class="receipt-body">
-        <div id="receiptTransactions"></div>
-        <div id="receiptAggSection" class="hidden">
-          <hr class="receipt-divider">
-          <div class="agg-label">After guardian transfer</div>
-          <div id="receiptAggTransactions"></div>
-        </div>
-        <hr class="receipt-divider">
-        <div class="receipt-footer">Made with FairSplit</div>
-      </div>
-    </div>
-  </div>
-
-</div>
-
 </fieldset>
 </main>
 
@@ -152,9 +118,9 @@
 <script src="js/core/ledger.js"></script>
 <script src="js/calculator/form.js"></script>
 <script src="js/calculator/restrictions.js"></script>
-<script src="js/calculator/results.js"></script>
 <script src="js/app/store.js"></script>
 <script src="js/app/effects.js"></script>
+<script src="js/app/results.js"></script>
 <script src="js/app/sessions.js"></script>
 
 </body>

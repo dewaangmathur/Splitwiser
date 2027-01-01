@@ -132,14 +132,15 @@ function undoPayment(id) {
 
 // ── Screens ─────────────────────────────────────────────────────
 
-const TABS = { edit: 'Edit', settle: 'Settle up', people: 'People', history: 'History' };
+const TABS = { edit: 'Edit', settle: 'Settle up', results: 'Results', people: 'People', history: 'History' };
+const COMBINED_TABS = { settle: TABS.settle, results: TABS.results, people: TABS.people };
 let route = { view: 'home', ids: [], tab: 'edit' };
 let showDeleted = false, picked = new Set(), logs = null, logsError = '';
 
 function parseRoute() {
   const [view, ids = '', tab] = location.hash.replace(/^#\//, '').split('/');
   if (view === 'session') return { view, ids: [ids], tab: TABS[tab] ? tab : store.readOnly ? 'settle' : 'edit' };
-  if (view === 'combine') return { view, ids: ids.split(',').filter(Boolean), tab: tab === 'people' ? tab : 'settle' };
+  if (view === 'combine') return { view, ids: ids.split(',').filter(Boolean), tab: COMBINED_TABS[tab] ? tab : 'settle' };
   return { view: 'home', ids: [], tab: view === 'history' ? 'history' : 'sessions' };
 }
 const viewedSessions = () => route.ids.map(findSession).filter(s => s && !s.deletedAt);
@@ -159,6 +160,9 @@ function render() {
   $('homeView').hidden = route.view !== 'home';
   $('combineView').hidden = route.view !== 'combine';
   $('sessionView').hidden = route.view !== 'session';
+  // Empty the screens that aren't showing, so copy and download can only find the visible results
+  if (route.view !== 'combine') setHTML($('combineView'), '');
+  if (route.view !== 'session') setHTML($('sessionPanel'), '');
   if (!store.loaded && !Object.keys(store.live.sessions).length) {
     $('sessionView').hidden = true; $('combineView').hidden = true; $('homeView').hidden = false;
     setHTML($('homeView'), `<div class="card empty">${store.status === 'connecting' ? 'Loading your sessions…' : 'Your sessions will appear here once the connection is back.'}</div>`);
@@ -229,8 +233,8 @@ function renderCombine() {
     <a href="#/" class="back-link">All sessions</a>
     <div class="page-head"><h1>Combined settlement</h1></div>
     <p class="section-hint">${sessions.map(s => esc(s.name)).join(', ')}. People are matched by name, ignoring capitals.</p>
-    <div class="tabs" role="tablist">${tabsHTML({ settle: TABS.settle, people: TABS.people }, route.tab, `#/combine/${route.ids.join(',')}`)}</div>
-    ${route.tab === 'people' ? peopleHTML(plan) : settleHTML(plan)}`);
+    <div class="tabs" role="tablist">${tabsHTML(COMBINED_TABS, route.tab, `#/combine/${route.ids.join(',')}`)}</div>
+    ${planHTML(sessions, plan)}`);
 }
 
 function renderSession() {
@@ -253,7 +257,7 @@ function renderSession() {
     return;
   }
   const plan = route.tab === 'history' ? null : buildPlan([session], allPayments());
-  setHTML($('sessionPanel'), plan ? (route.tab === 'people' ? peopleHTML(plan) : settleHTML(plan)) : historyHTML(session.id));
+  setHTML($('sessionPanel'), plan ? planHTML([session], plan) : historyHTML(session.id));
 }
 
 // Payments ticked in Settle up, shown in the editor. They're already counted, so they aren't form rows.
@@ -271,6 +275,10 @@ function tickedListHTML(session) {
   };
   return `<h4>From Settle up</h4><ul class="pay-list">${ticked.map(row).join('')}</ul>`;
 }
+
+const planHTML = (sessions, plan) => route.tab === 'people' ? peopleHTML(plan) : route.tab === 'results' ? resultsHTML(sessions, plan) : settleHTML(plan);
+
+function openResults() { location.hash = `#/session/${openId}/results`; }
 
 function noticesHTML(plan) {
   const other = plan.notCounted.reduce((a, p) => a + p.amt, 0);
@@ -349,6 +357,8 @@ async function copyLink(link, message) {
 }
 
 const ACTIONS = {
+  'copy-result': copyResult,
+  'download-result': downloadResult,
   new: createSession,
   delete: b => setDeleted(b.dataset.id, true),
   restore: b => setDeleted(b.dataset.id, false),
