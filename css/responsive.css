@@ -1,4 +1,10 @@
 /* Smaller screens and reduced motion. Loaded last so it wins. */
+@media (max-width: 860px) {
+  .board.has-combos { display: flex; flex-direction: column-reverse; align-items: stretch; gap: 22px; }
+  .wires { display: none; }
+  .part-of { display: block; width: fit-content; max-width: 100%; border-left: 4px solid var(--wire); padding-left: 9px; font-size: 15px; color: var(--muted); }
+  .session-card p.part-of { margin: 0 0 12px; }
+}
 @media (max-width: 760px) {
   .hero { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .hero-map { max-width: 340px; width: 100%; margin: 0 auto; }
@@ -17,8 +23,9 @@
   .session-card { padding: 18px; }
   .list-head h2 { font-size: 23px; }
   .hero h1 { font-size: min(38px, 9.5vw); }
-  .faces { min-width: 0; overflow: hidden; flex-shrink: 1; }
-  .session-foot { flex-wrap: nowrap; gap: 9px; white-space: nowrap; }
+  .faces { max-width: 100%; overflow: hidden; }
+  .face { flex-shrink: 0; }
+  .session-foot { gap: 9px; white-space: nowrap; }
   .face { width: 31px; height: 31px; font-size: 14px; }
   .face + .face { margin-left: -7px; }
   .edited-word { display: none; }

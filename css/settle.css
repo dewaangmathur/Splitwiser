@@ -28,6 +28,8 @@
 .progress-head strong { font-size: 27px; font-weight: 700; color: var(--text); }
 .progress { height: 8px; border-radius: 8px; background: var(--petrol); overflow: hidden; margin: 14px 0 16px; }
 .progress span { display: block; height: 100%; border-radius: 8px; background: var(--coin); }
+.all-settled { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 16px; }
+.all-settled span { color: var(--muted); font-size: 15.5px; flex: 1 1 240px; }
 .settle-card h3 { margin: 22px 0 8px; }
 .pay-list, .person-list, .log { list-style: none; padding: 0; margin: 0; }
 .pay-row { display: flex; align-items: center; gap: 14px; padding: 13px 0; border-top: 1px solid var(--line); }

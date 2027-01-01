@@ -3,7 +3,8 @@
 
 const shortMoney = n => `₹${n.toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
 const paise = n => Math.round(n * 100) / 100;
-const resultTitle = sessions => sessions.map(s => s.name).join(' + ');
+const sessionNames = sessions => sessions.map(s => s.name).join(' + ');
+const resultTitle = sessions => (sessions.length > 1 && (viewedCombo() || {}).name) || sessionNames(sessions);
 const nowText = net => net < 0 ? `owes ${shortMoney(-net)}` : net > 0 ? `gets ${shortMoney(net)}` : 'settled';
 const netOf = p => paise(p.gets.reduce((a, t) => a + t.amt, 0) - p.pays.reduce((a, t) => a + t.amt, 0));
 const countedSessions = (sessions, plan) => sessions.filter(s => !plan.problems.some(p => p.session.id === s.id));
@@ -30,7 +31,7 @@ const signed = n => n > 0 ? `+${shortMoney(n)}` : n < 0 ? `−${shortMoney(-n)}`
 function resultsHTML(sessions, plan) {
   if (!plan.problems.length && !plan.total && !plan.people.some(p => p.pays.length || p.gets.length || p.paid.length)) {
     return `<div class="card empty"><p>No expenses yet. Add who's in and what was paid, and the results show up here.</p>
-      ${sessions.length === 1 && !store.readOnly ? `<a class="button" href="#/session/${esc(sessions[0].id)}/edit">Add expenses</a>` : ''}</div>`;
+      ${sessions.length === 1 && !isLocked() ? `<a class="button" href="#/session/${esc(sessions[0].id)}/edit">Add expenses</a>` : ''}</div>`;
   }
   const counted = countedSessions(sessions, plan);
   if (!counted.length) return noticesHTML(plan) + `<div class="card empty"><p>Results show up here once that's fixed.</p></div>`;
@@ -57,7 +58,7 @@ function finalCardHTML(sessions, plan) {
       <span class="final-amt">${done ? 'Paid ' : ''}${shortMoney(t.amt)}</span>
       ${t.blocked ? '<span class="final-warning">You blocked this payment, but no allowed route exists.</span>' : ''}</li>`;
   return `<div class="final-card" id="finalCard">
-    <header><div><h2>Final settlement</h2><p>${esc(resultTitle(sessions))}</p></div>
+    <header><div><h2>Final settlement</h2><p>${esc(resultTitle(sessions))}</p>${resultTitle(sessions) !== sessionNames(sessions) ? `<p class="which">${esc(sessionNames(sessions))}</p>` : ''}</div>
       <strong>${plan.remaining.length ? `${shortMoney(plan.left)} left` : 'All settled'}</strong></header>
     ${plan.remaining.length ? `<p class="about">${plan.remaining.length === 1 ? 'Once this is paid' : 'Once these are paid'}, everyone is settled.</p><ul>${plan.remaining.map(t => row(t, false)).join('')}</ul>` : `<p class="final-none">${plan.paid.length ? 'Everyone has paid.' : 'Nobody owes anything.'}</p>`}
     ${plan.paid.length ? `<h3>Already settled</h3><ul>${plan.paid.map(t => row(t, true)).join('')}</ul>` : ''}
@@ -134,7 +135,7 @@ function sessionBlockHTML(s, combined) {
 function resultText(sessions, plan) {
   const r = n => `₹${n.toFixed(2)}`, note = t => (t.desc ? ` → ${t.desc}` : '') + (t.date ? ` (${formatDate(t.date)})` : '');
   const tickText = t => `${t.from} paid ${r(t.amt)} to ${t.to}${t.note ? ` → ${t.note}` : ''} (${when(t.at)})`;
-  const out = [`📒 ${resultTitle(sessions)}`], add = (title, lines) => { if (lines.length) out.push('', title, ...lines.map(l => `   ${l}`)); };
+  const out = [`📒 ${resultTitle(sessions)}`, ...(resultTitle(sessions) !== sessionNames(sessions) ? [sessionNames(sessions)] : [])], add = (title, lines) => { if (lines.length) out.push('', title, ...lines.map(l => `   ${l}`)); };
   for (const s of sessions) {
     const { guardianMap: guardians } = parsePeople(s.data);
     if (sessions.length > 1) out.push('', `━━ ${s.name}: ${r(sessionTotal(s.data))} ━━`);
