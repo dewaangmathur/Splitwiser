@@ -2,13 +2,14 @@
 
 const EXPORT_WIDTH = 900; // the page width to draw at, so a phone and a laptop give the same file
 
-// Draws an element. Also returns the places (in canvas pixels) where a page can end without cutting a line in half.
+// Draws an element. Also returns the places (in canvas pixels) where a page can end without cutting a line in half:
+// `between` sections and list items, or if there's no other way, between table `rows`.
 async function drawElement(el) {
   const scale = Math.min(2, Math.sqrt(16e6 / (760 * el.scrollHeight))); // phones can't draw more than about 16 million pixels
-  let breaks = [];
+  let breaks = {};
   const canvas = await html2canvas(el, { scale, backgroundColor: '#ffffff', windowWidth: EXPORT_WIDTH, onclone: (doc, copy) => {
-    const top = copy.getBoundingClientRect().top;
-    breaks = [...copy.querySelectorAll('li, tbody tr, .expense, section, .final-card')].map(x => (x.getBoundingClientRect().bottom - top) * scale);
+    const top = copy.getBoundingClientRect().top, bottoms = what => [...copy.querySelectorAll(what)].map(x => (x.getBoundingClientRect().bottom - top) * scale);
+    breaks = { between: bottoms('li, .expense, .money-list, section, .final-card'), rows: bottoms('tbody tr') };
   } });
   return { canvas, breaks };
 }
@@ -48,8 +49,8 @@ async function makePdf(canvas, breaks) {
   for (let start = 0; start < canvas.height - 2;) {
     let end = canvas.height;
     if (end - start > fits) {
-      const good = breaks.filter(b => b > start + fits * 0.3 && b <= start + fits);
-      end = good.length ? Math.ceil(Math.max(...good)) : start + fits;
+      const last = list => Math.ceil(Math.max(0, ...list.filter(b => b > start + fits * 0.4 && b <= start + fits)));
+      end = last(breaks.between) || last(breaks.rows) || start + fits;
     }
     slices.push([start, end - start]);
     start = end;

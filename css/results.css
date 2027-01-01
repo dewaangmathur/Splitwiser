@@ -47,18 +47,22 @@
 
 /* One session */
 .session-block { margin-top: 32px; padding-top: 24px !important; border-top: 3px solid var(--ink); }
-.sheet-row, .sheet-sum, .expense-line, .dues li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
-.sheet-row > div:first-child, .expense-line > span, .dues li > span { min-width: 0; overflow-wrap: anywhere; }
+.sheet-row, .sheet-sum, .expense-line, .money-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.sheet-row > div:first-child, .expense-line > span, .money-list li > span { min-width: 0; overflow-wrap: anywhere; }
 .spent { text-align: right; white-space: nowrap; }
 .spent small { margin-right: 8px; }
 .spent strong { font-size: 22px; }
-.expense { background: #eef8f7; border-radius: 12px; padding: 14px 18px; margin-top: 12px; }
+.expense, .money-list { background: #eef8f7; border-radius: 12px; padding: 14px 18px; margin-top: 12px; }
 .expense-line { font-size: 18px; padding: 3px 0; }
-.expense-line strong, .dues strong { white-space: nowrap; }
+.expense-line strong, .money-list strong { white-space: nowrap; }
+.sheet .expense h4, .sheet .money-list h4 { margin: 0 0 6px; }
+.money-list { background: #f5f7ee; }
 .expense-split { margin-top: 8px; }
 .who { display: inline-block; background: #fff; border: 1px solid #b4d3d1; border-radius: 8px; padding: 1px 10px; margin: 5px 3px 0 0; font-size: 16px; overflow-wrap: anywhere; }
 .who.payer { background: #ffd95c; border-color: #b98a00; font-weight: 700; }
 .expense-line .who { margin-top: 0; }
-.dues li { padding: 8px 0; border-top: 1px solid #d9e9e8; }
-.dues small { display: block; }
+.money-list li { padding: 9px 0; border-top: 1px solid #dde3c8; }
+.money-list li .who { margin-top: 0; }
+.money-list small { display: block; margin-top: 3px; }
+.money-list .sheet-row strong { font-weight: 600; color: #44686b; }
 .sheet-sum { margin-top: 30px; padding-top: 14px; border-top: 3px solid var(--ink); font-size: 21px; font-weight: 700; }

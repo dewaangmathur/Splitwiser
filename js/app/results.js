@@ -8,7 +8,20 @@ const nowText = net => net < 0 ? `owes ${shortMoney(-net)}` : net > 0 ? `gets ${
 const netOf = p => paise(p.gets.reduce((a, t) => a + t.amt, 0) - p.pays.reduce((a, t) => a + t.amt, 0));
 const countedSessions = (sessions, plan) => sessions.filter(s => !plan.problems.some(p => p.session.id === s.id));
 
-const SETTLED_NOTE = 'payments ticked in Settle up';
+const sumOf = list => shortMoney(paise(list.reduce((a, t) => a + t.amt, 0)));
+const who = (name, kind = '', text = '') => `<span class="who ${kind}">${esc(name)}${text}</span>`;
+
+// Payments ticked in Settle up: those made in one session belong to it, the rest were made while combined
+const ownTicks = s => allPayments().filter(p => !p.undoneAt && p.sessions.length === 1 && p.sessions[0] === s.id);
+const combinedTicks = plan => plan.paid.filter(p => p.sessions.length > 1);
+
+// A list of money between two people, with whoever paid (or is owed) highlighted
+function moneyListHTML(title, list, people, note) {
+  if (!list.length) return '';
+  return `<div class="money-list"><div class="sheet-row"><h4>${title}</h4><strong>${sumOf(list)}</strong></div>
+    <ul>${list.map(t => `<li><span>${people(t)}<small>${esc(note(t))}</small></span><strong>${shortMoney(t.amt)}</strong></li>`).join('')}</ul></div>`;
+}
+const settledListHTML = (title, list) => moneyListHTML(title, list, t => `${who(t.from, 'payer', ' paid')} ${who(t.to)}`, t => `Ticked in Settle up, ${when(t.at)}`);
 const signed = n => n > 0 ? `+${shortMoney(n)}` : n < 0 ? `−${shortMoney(-n)}` : shortMoney(0);
 
 function resultsHTML(sessions, plan) {
@@ -26,8 +39,8 @@ function resultsHTML(sessions, plan) {
     </div>
     <div class="sheet" id="resultSheet">
       ${finalCardHTML(counted, plan)}
-      ${counted.length > 1 ? addsUpHTML(counted, plan) : ''}
-      ${counted.map(s => sessionBlockHTML(s, counted.length > 1, plan)).join('')}
+      ${counted.length > 1 ? addsUpHTML(counted, plan) + (combinedTicks(plan).length ? `<section>${settledListHTML('Settled up together', combinedTicks(plan))}</section>` : '') : ''}
+      ${counted.map(s => sessionBlockHTML(s, counted.length > 1)).join('')}
       ${counted.length > 1 ? `<div class="sheet-sum"><span>Total spent in ${counted.length} sessions</span><strong>${shortMoney(paise(plan.total))}</strong></div>` : ''}
     </div>
     <pre id="output" hidden>${esc(resultText(counted, plan))}</pre>`;
@@ -59,7 +72,7 @@ function sumTableHTML(rows, columns, lastLabel) {
 function addsUpHTML(sessions, plan) {
   const balances = sessions.map(s => {
     const out = new Map();
-    for (const [name, v] of Object.entries(sessionBalance(s.data))) out.set(name.toLowerCase(), (out.get(name.toLowerCase()) || 0) + v / 100);
+    for (const [name, v] of Object.entries(sessionBalance(s.data, ownTicks(s)))) out.set(name.toLowerCase(), (out.get(name.toLowerCase()) || 0) + v / 100);
     return out;
   });
   const from = (i, name) => balances[i].get(name.toLowerCase()) || 0;
@@ -70,11 +83,11 @@ function addsUpHTML(sessions, plan) {
   // Too many sessions to fit side by side: show one figure for all of them
   const columns = sessions.length <= 4 ? sessions.map((s, i) => ({ label: s.name, always: true, value: r => from(i, r.name) }))
     : [{ label: `All ${sessions.length} sessions`, always: true, value: r => r.now - r.settled }];
-  return `<section><h3>How it adds up</h3>${sumTableHTML(rows, [...columns, { label: 'Settled', value: r => r.settled, note: SETTLED_NOTE }], 'Final')}</section>`;
+  return `<section><h3>How it adds up</h3>${sumTableHTML(rows, [...columns, { label: 'Settled', value: r => r.settled, note: 'payments ticked while these sessions were combined' }], 'Final')}</section>`;
 }
 
 // One session, told in order: what was paid and by whom, other dues, and where that leaves each person
-function sessionBlockHTML(s, combined, plan) {
+function sessionBlockHTML(s, combined) {
   const { members: all, guardianMap: guardians } = parsePeople(s.data);
   const date = t => t.date ? formatDate(t.date) : '';
   const details = (...parts) => parts.filter(Boolean).map(esc).join(', ');
@@ -82,17 +95,15 @@ function sessionBlockHTML(s, combined, plan) {
     const paid = g.payments.filter(p => p.amt);
     if (!g.participants.length || !paid.length) return '';
     const payers = new Set(paid.map(p => p.name)), total = paid.reduce((a, p) => a + p.amt, 0);
-    const chip = (name, kind, text = '') => `<span class="who ${kind}">${esc(name)}${text}</span>`;
-    return `<div class="expense">
-      ${paid.map(p => `<div class="expense-line"><span>${chip(p.name, 'payer', ' paid')} <b>${esc(p.desc || `Expense group ${i + 1}`)}</b> <small>${date(p)}</small></span><strong>${shortMoney(p.amt)}</strong></div>`).join('')}
-      <div class="expense-split"><small>Split between ${g.participants.length}, ${shortMoney(paise(total / g.participants.length))} each</small>
-        <div>${g.participants.map(n => chip(n, payers.has(n) ? 'payer' : '')).join(' ')}</div></div></div>`;
+    const each = shortMoney(paise(total / g.participants.length));
+    return `<div class="expense"><h4>Group ${i + 1}</h4>
+      ${paid.map(p => `<div class="expense-line"><span>${who(p.name, 'payer', ' paid')} ${p.desc ? `<b>${esc(p.desc)}</b> ` : ''}<small>${date(p)}</small></span><strong>${shortMoney(p.amt)}</strong></div>`).join('')}
+      <div class="expense-split"><small>Shared by ${g.participants.length}, ${each} each</small>
+        <div>${g.participants.map(n => who(n, payers.has(n) ? 'payer' : '', ` ${each}`)).join(' ')}</div></div></div>`;
   }).join('');
-  const due = (t, verb) => `<li><span><b>${esc(t.from)}</b> ${verb} <b>${esc(t.to)}</b>${t.desc || t.date ? `<small>${details(t.desc, date(t))}</small>` : ''}</span><strong>${shortMoney(t.amt)}</strong></li>`;
   const debts = s.data.debts.filter(d => d.amt), before = s.data.paid.filter(d => d.amt);
 
-  // Ticked payments belong to this session's table only when it's shown alone; combined ones have their own column
-  const ticks = combined ? [] : plan.paid, costs = spending(s.data), balance = sessionBalance(s.data, ticks);
+  const ticks = ownTicks(s), costs = spending(s.data), balance = sessionBalance(s.data, ticks);
   const net = (list, name) => list.reduce((a, t) => a + (t.from === name ? t.amt : 0) - (t.to === name ? t.amt : 0), 0);
   const rows = [...new Set([...all, ...costs.keys(), ...Object.keys(balance)])].map(name => {
     const c = costs.get(name) || { spent: 0, share: 0 }, now = (balance[name] || 0) / 100;
@@ -101,15 +112,16 @@ function sessionBlockHTML(s, combined, plan) {
     return { name, now, spent: c.spent, share: -c.share + (rounding ? rest : 0), dues, settled, moved: rounding ? 0 : rest };
   });
   const table = rows.length ? sumTableHTML(rows, [
-    { label: 'Spent', always: true, value: r => r.spent }, { label: 'Share', always: true, value: r => r.share }, { label: 'Dues', value: r => r.dues, note: 'separate dues and money already given' },
-    { label: 'Settled', value: r => r.settled, note: SETTLED_NOTE }, { label: 'Guardian', value: r => r.moved, note: 'moved to or from the person who settles for someone' }
+    { label: 'Spent', always: true, value: r => r.spent }, { label: 'Share', always: true, value: r => r.share }, { label: 'Dues', value: r => r.dues, note: 'unequal dues and already paid' },
+    { label: 'Settled', value: r => r.settled, note: 'payments ticked in Settle up' }, { label: 'Guardian', value: r => r.moved, note: 'moved to or from the person who settles for someone' }
   ], combined ? 'Result' : 'Final') : '';
   return `<section class="session-block">
     <div class="sheet-row"><div><h3>${esc(s.name)}</h3>${s.description || s.data.tripDate ? `<p>${details(s.description, s.data.tripDate && formatDate(s.data.tripDate))}</p>` : ''}</div>
       <div class="spent"><small>Spent</small><strong>${shortMoney(paise(sessionTotal(s.data)))}</strong></div></div>
     ${groups}
-    ${debts.length ? `<h4>Separate dues</h4><ul class="dues">${debts.map(d => due(d, 'owes')).join('')}</ul>` : ''}
-    ${before.length ? `<h4>Money already given</h4><ul class="dues">${before.map(d => due(d, 'gave')).join('')}</ul>` : ''}
+    ${moneyListHTML('Unequal dues', debts, t => `${who(t.from)} owes ${who(t.to, 'payer')}`, t => [t.desc, date(t)].filter(Boolean).join(', '))}
+    ${moneyListHTML('Already paid', before, t => `${who(t.from, 'payer', ' paid')} ${who(t.to)}`, t => [t.desc, date(t)].filter(Boolean).join(', '))}
+    ${settledListHTML('Settled up', ticks)}
     ${Object.keys(guardians).length ? `<p>${esc(Object.entries(guardians).map(([p, g]) => `${g.join(' and ')} settle${g.length > 1 ? '' : 's'} for ${p}.`).join(' '))}</p>` : ''}
     ${table ? `<h4>${combined ? `After ${esc(s.name)}` : 'Each person'}</h4>${table}` : ''}</section>`;
 }
@@ -124,18 +136,19 @@ function resultText(sessions, plan) {
     if (s.description) out.push(s.description);
     if (s.data.tripDate) out.push(`📅 ${formatDate(s.data.tripDate)}`);
     s.data.groups.forEach((g, i) => {
-      if (g.participants.length) add(`💡 Group #${i + 1}`, [...g.payments.filter(p => p.amt).map(p => `${p.name} paid ${r(p.amt)}${note(p)}`), `Split between ${g.participants.length}: ${g.participants.join(', ')}`]);
+      if (g.participants.length) add(`💡 Group #${i + 1}`, [...g.payments.filter(p => p.amt).map(p => `${p.name} paid ${r(p.amt)}${note(p)}`), `Shared by ${g.participants.length}, ${r(g.payments.reduce((a, p) => a + p.amt, 0) / g.participants.length)} each: ${g.participants.join(', ')}`]);
     });
-    add('💸 Custom debts:', s.data.debts.filter(d => d.amt).map(d => `${d.from} owes ${d.to} ${r(d.amt)}${note(d)}`));
+    add('💸 Unequal dues:', s.data.debts.filter(d => d.amt).map(d => `${d.from} owes ${d.to} ${r(d.amt)}${note(d)}`));
     add('✅ Already paid:', s.data.paid.filter(d => d.amt).map(d => `${d.from} → ${d.to}: ${r(d.amt)}${note(d)}`));
     add('🔗 Guardians:', Object.entries(guardians).map(([p, g]) => `${g.join(' and ')} for ${p}`));
-    if (sessions.length > 1) add('⚖ After this session:', Object.entries(sessionBalance(s.data)).map(([n, v]) => `${n}: ${v < 0 ? `owes ${r(-v / 100)}` : v > 0 ? `gets ${r(v / 100)}` : 'settled up ✅'}`));
+    add('🤝 Settled up:', ownTicks(s).map(t => `${t.from} paid ${r(t.amt)} to ${t.to} (${when(t.at)})`));
+    if (sessions.length > 1) add('⚖ After this session:', Object.entries(sessionBalance(s.data, ownTicks(s))).map(([n, v]) => `${n}: ${v < 0 ? `owes ${r(-v / 100)}` : v > 0 ? `gets ${r(v / 100)}` : 'settled up ✅'}`));
   }
   out.push('', `💰 Total spent: ${r(plan.total)}`);
   if (sessions.length > 1) out.push('', '━━ All together ━━');
   add('⚖ Final balances:', plan.people.map(p => { const n = netOf(p); return `${p.name}: ${n < 0 ? `owes ${r(-n)}` : n > 0 ? `gets ${r(n)}` : 'settled up ✅'}`; }));
   add('💳 Final settlement:', plan.remaining.length ? plan.remaining.map(t => `${t.from} pays ${r(t.amt)} to ${t.to}${t.blocked ? '  ⚠️ blocked, but no allowed route exists' : ''}`) : ['All settled up! 🎉']);
-  add('✅ Paid in Settle up:', plan.paid.map(t => `${t.from} paid ${r(t.amt)} to ${t.to}`));
+  if (sessions.length > 1) add('🤝 Settled up together:', combinedTicks(plan).map(t => `${t.from} paid ${r(t.amt)} to ${t.to}`));
   return out.join('\n');
 }
 

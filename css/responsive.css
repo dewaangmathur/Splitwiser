@@ -52,7 +52,7 @@
   .sheet td:last-child { position: sticky; right: 0; background: #fff; white-space: normal; min-width: 58px; line-height: 1.25; }
   .sheet tbody th { white-space: normal; overflow-wrap: anywhere; min-width: 62px; }
   .sheet th { padding-left: 0; }
-  .expense { padding: 12px; }
+  .expense, .money-list { padding: 12px; }
   .tabs { gap: 18px; }
   .log-entry { padding: 14px; }
   .changes li { grid-template-columns: 74px minmax(0, 1fr); }
