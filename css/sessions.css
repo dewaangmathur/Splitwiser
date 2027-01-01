@@ -47,11 +47,27 @@
 .bar.share i { background: var(--aqua); }
 
 /* History */
-.log li { padding: 16px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
-.log li:first-child { border: 0; padding-top: 0; }
-.log-head { display: flex; justify-content: space-between; gap: 2px 12px; flex-wrap: wrap; }
-.log time, .log p { color: var(--muted); font-size: 15.5px; }
-.log p { margin: 3px 0; }
-.log .quiet-btn { margin-top: 10px; }
-.log-added::before { content: 'Added '; color: var(--aqua); font-weight: 600; }
-.log-removed::before { content: 'Removed '; color: var(--coral); font-weight: 600; }
+.log-day { font-size: 21px; margin: 26px 0 10px; }
+.log-day:first-child { margin-top: 0; }
+.log { list-style: none; margin: 0; padding: 0; }
+.log-entry { background: var(--panel); border-left: 4px solid var(--aqua); border-radius: 4px 14px 14px 4px; padding: 16px 20px; margin-bottom: 10px; overflow-wrap: anywhere; }
+.log-entry.paid, .log-entry.undone { border-color: var(--gold); }
+.log-entry.deleted { border-color: var(--coral); }
+.log-head { display: flex; justify-content: space-between; align-items: baseline; gap: 2px 16px; }
+.log-head strong { font-size: 18px; }
+.log-head time { color: var(--muted); font-size: 15.5px; white-space: nowrap; }
+.log-entry p { margin: 4px 0 0; }
+.changes { list-style: none; margin: 10px 0 0; padding: 0; }
+.changes li { display: grid; grid-template-columns: 78px minmax(0, 2fr) minmax(0, 3fr); gap: 2px 14px; padding: 7px 0; border-top: 1px solid var(--line); }
+.change-kind { font-weight: 600; color: var(--aqua); }
+.removed .change-kind { color: var(--coral); }
+.changed .change-kind { color: var(--gold); }
+.change-label { color: var(--muted); }
+.changes del, .removed .change-value { color: var(--muted); text-decoration: line-through; }
+.log-entry .quiet-btn { margin-top: 12px; min-height: 38px; padding: 4px 14px; font-size: 15.5px; }
+
+/* Links window */
+dialog.modal-box { border: 0; color: var(--text); margin: auto; width: calc(100% - 30px); }
+dialog.modal-box::backdrop { background: rgba(4, 22, 25, 0.75); }
+dialog section { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; }
+dialog section p { color: var(--muted); margin: 0 0 12px; }

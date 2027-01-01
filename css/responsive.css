@@ -24,6 +24,22 @@
   .pay-row { gap: 11px; }
   .pay-amt.rupee { width: 118px; }
 }
+@media (max-width: 600px) {
+  .sheet section, .sheet .sheet-main, .sheet-head, .sheet footer { padding-left: 18px; padding-right: 18px; }
+  .sheet-sum { margin-inline: 18px; }
+  .sheet-head { flex-wrap: wrap; gap: 10px; }
+  .sheet-total { text-align: left; }
+  .sheet h2 { font-size: 27px; }
+  .sheet-pay { font-size: 18px; gap: 4px 8px; }
+  .sheet-pay .sheet-amt { min-width: 72px; }
+  .sheet-paid { margin-left: 0; }
+  .sheet th, .sheet td { padding-left: 8px; font-size: 15.5px; }
+  .sheet th { padding-left: 0; }
+  .tabs { gap: 18px; }
+  .log-entry { padding: 14px; }
+  .changes li { grid-template-columns: 74px minmax(0, 1fr); }
+  .change-value { grid-column: 2; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

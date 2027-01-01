@@ -84,8 +84,6 @@ function saveRestrictions() {
   restrictions = new Set(getCheckedRestrictions());
   updateRestrictionBadge();
   closeRestrictionsModal();
-  // Don't leave results on screen that ignore the new restrictions
-  if (document.getElementById('output').innerText.trim()) compute();
 }
 
 function updateRestrictionBadge() {
