@@ -40,7 +40,10 @@
   .debt-card { grid-template-columns: auto minmax(0, 1fr); }
   .debt-card .rupee, .debt-card .input-date-w, .debt-card .input-med { grid-column: 1 / -1; grid-row: auto; }
   .compute-bar button, .add-btn { width: 100%; }
-  input.group-header:not([type=checkbox]) { font-size: 19px; }
+  input.group-header:not([type=checkbox]) { font-size: 19px; flex-basis: 60%; }
+  .group-date { order: 3; }
+  .group-extras span { flex-basis: 100%; }
+  .group-extras .text-btn:first-of-type { margin-left: -10px; }
   .pay-row { gap: 11px; }
   .pay-amt.rupee { width: 118px; }
 }

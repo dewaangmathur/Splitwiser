@@ -11,15 +11,22 @@ function namesWithCommas(text) {
     .map(([, name, inner]) => { const g = (inner || '').split(/[\s,]+/).filter(Boolean); return g.length ? `${name}{${g.join(', ')}}` : name; }).join(', ');
 }
 
+// Groups saved before they had a date of their own get the one most of their payments have
+function usualDate(payments) {
+  const dates = payments.map(p => p.date || ''), count = d => dates.filter(x => x === d).length;
+  return dates.reduce((best, d) => count(d) > count(best) ? d : best, dates[0] || '');
+}
+
 function normaliseData(d) {
   d = d || {};
-  const transfer = t => ({ from: t.from || '', to: t.to || '', amt: +t.amt || 0, desc: t.desc || '', date: t.date || '' });
+  const transfer = t => ({ from: t.from || '', to: t.to || '', amt: +t.amt || 0, desc: t.desc || '', date: t.date || '', ...(Number.isInteger(t.group) ? { group: t.group } : {}) });
   return {
     names: 'commas', // how `members` is written; missing in older sessions
     members: d.names === 'commas' ? d.members || '' : namesWithCommas(d.members || ''),
     tripDate: d.tripDate || '',
     groups: asList(d.groups).map(g => ({
       name: g.name || '',
+      date: g.date != null ? g.date : usualDate(asList(g.payments)),
       payments: asList(g.payments).map(p => ({ name: p.name || '', amt: +p.amt || 0, desc: p.desc || '', date: p.date || '' })),
       participants: asList(g.participants)
     })),
@@ -144,12 +151,14 @@ function describeData(data) {
   const lines = [], rupees = n => `₹${(+n).toFixed(2)}`, note = t => (t.desc ? ` for ${t.desc}` : '') + (t.date ? ` (${formatDate(t.date)})` : '');
   if (data.members) lines.push(`Members: ${data.members}`);
   if (data.tripDate) lines.push(`Trip date: ${formatDate(data.tripDate)}`);
+  const within = t => data.groups[t.group] ? ` in ${groupLabel(data.groups[t.group], t.group)}` : '';
   data.groups.forEach((g, i) => {
+    if (g.date) lines.push(`${groupLabel(g, i)} date: ${formatDate(g.date)}`);
     lines.push(`${groupLabel(g, i)} split between ${g.participants.join(', ') || 'nobody'}`);
     g.payments.forEach(p => { if (p.amt) lines.push(`${groupLabel(g, i)}: ${p.name} paid ${rupees(p.amt)}${note(p)}`); });
   });
-  data.debts.forEach(d => { if (d.amt) lines.push(`${d.from} owes ${d.to} ${rupees(d.amt)}${note(d)}`); });
-  data.paid.forEach(d => { if (d.amt) lines.push(`${d.from} already paid ${d.to} ${rupees(d.amt)}${note(d)}`); });
+  data.debts.forEach(d => { if (d.amt) lines.push(`${d.from} owes ${d.to} ${rupees(d.amt)}${note(d)}${within(d)}`); });
+  data.paid.forEach(d => { if (d.amt) lines.push(`${d.from} already paid ${d.to} ${rupees(d.amt)}${note(d)}${within(d)}`); });
   data.restrictions.forEach(r => lines.push(`${r.from} can't pay ${r.to}`));
   return lines;
 }
