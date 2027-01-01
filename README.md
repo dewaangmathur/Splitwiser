@@ -15,7 +15,8 @@ js/calculator/         The form for one session
 js/app/                Everything around the calculator
   store.js               Firebase: live sync, offline queue, logs
   history.js             History screen
-  results.js             Results page, copy as text, image download
+  results.js             Results page and copy as text
+  export.js              Image and PDF downloads
   effects.js             Money map and animations
   home.js                Home screen: overview, session cards, combining
   sessions.js            Autosave, Settle up, People, moving between screens
