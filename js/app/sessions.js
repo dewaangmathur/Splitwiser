@@ -34,7 +34,7 @@ function createSession() {
   const session = { name, description: '', createdAt: now, updatedAt: now, rev: randomId(8) };
   store.write(withLog({ [`live/sessions/${id}`]: session }, 'created', [{ id, name }]));
   nameNewSession = true;
-  location.hash = `#/session/${id}`;
+  location.hash = `#/session/${id}/edit`;
 }
 
 function setDeleted(id, deleted) {
@@ -110,7 +110,7 @@ function restoreVersion(log) {
     [`${path}/name`]: snapshot.name, [`${path}/description`]: snapshot.description, [`${path}/data`]: data,
     [`${path}/updatedAt`]: now, [`${path}/rev`]: randomId(8)
   }, 'reverted', [session], { ...describeChange(session.data, data), snapshot }));
-  location.hash = `#/session/${openId}`;
+  location.hash = `#/session/${openId}/edit`;
 }
 
 // ── Ticking payments off ────────────────────────────────────────
@@ -132,15 +132,15 @@ function undoPayment(id) {
 
 // ── Screens ─────────────────────────────────────────────────────
 
-const TABS = { edit: 'Edit', settle: 'Settle up', results: 'Results', people: 'People', history: 'History' };
-const COMBINED_TABS = { settle: TABS.settle, results: TABS.results, people: TABS.people };
+const TABS = { results: 'Results', settle: 'Settle up', edit: 'Edit', people: 'People', history: 'History' }; // in the order shown
+const COMBINED_TABS = { results: TABS.results, settle: TABS.settle, people: TABS.people };
 let route = { view: 'home', ids: [], tab: 'edit' };
 let showDeleted = false, picked = new Set();
 
 function parseRoute() {
   const [view, ids = '', tab] = location.hash.replace(/^#\//, '').split('/');
-  if (view === 'session') return { view, ids: [ids], tab: TABS[tab] ? tab : store.readOnly ? 'settle' : 'edit' };
-  if (view === 'combine') return { view, ids: ids.split(',').filter(Boolean), tab: COMBINED_TABS[tab] ? tab : 'settle' };
+  if (view === 'session') return { view, ids: [ids], tab: TABS[tab] ? tab : 'results' };
+  if (view === 'combine') return { view, ids: ids.split(',').filter(Boolean), tab: COMBINED_TABS[tab] ? tab : 'results' };
   return { view: 'home', ids: [], tab: view === 'history' ? 'history' : 'sessions' };
 }
 const viewedSessions = () => route.ids.map(findSession).filter(s => s && !s.deletedAt);
