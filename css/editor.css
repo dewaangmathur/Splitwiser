@@ -28,6 +28,8 @@
 .debt-card label { color: var(--muted); }
 .debt-card .rupee, .debt-card .input-date-w { grid-column: span 2; }
 .debt-card .input-med { grid-column: 1 / -1; grid-row: 3; }
+.ticked-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
+#tickedList h4 { margin: 20px 0 8px; font-size: 17px; }
 .debt-delete { position: absolute; top: 6px; right: 0; }
 .compute-bar { margin: 8px 0 18px; }
 .restriction-badge { display: inline-block; min-width: 22px; margin-left: 6px; border-radius: 99px; background: var(--coral); color: var(--ink); font-size: 14px; font-weight: 700; }
