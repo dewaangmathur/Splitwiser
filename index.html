@@ -6,8 +6,10 @@
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <meta name="theme-color" content="#0c3237">
 <title>FairSplit</title>
+<script src="js/app/theme.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/home.css">
 <link rel="stylesheet" href="css/sessions.css">
 <link rel="stylesheet" href="css/editor.css">
 <link rel="stylesheet" href="css/settle.css">
@@ -18,7 +20,7 @@
 
 <nav class="site-nav">
   <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 502.614 502.614" class="site-nav-logo" xml:space="preserve">
-    <defs><style>.svg-c1{fill:#7EE1E6}.svg-c2{fill:#FFE079}.svg-c3{fill:#d3eeec}</style></defs>
+    <defs><style>.svg-c1{fill:var(--aqua)}.svg-c2{fill:#FFE079}.svg-c3{fill:var(--logo-line)}</style></defs>
     <g transform="translate(1 3)">
       <path class="svg-c1" d="M387.267,427.507c14.507,0,25.6,11.093,25.6,25.6c0,14.507-11.093,25.6-25.6,25.6c-14.507,0-25.6-11.093-25.6-25.6c0-8.533,4.267-16.213,10.24-20.48C376.174,429.214,381.294,427.507,387.267,427.507z M28.867,171.507c14.507,0,25.6,11.093,25.6,25.6s-11.093,25.6-25.6,25.6s-25.6-11.093-25.6-25.6S14.36,171.507,28.867,171.507z M472.6,171.507c14.507,0,25.6,11.093,25.6,25.6s-11.093,25.6-25.6,25.6c-14.507,0-25.6-11.093-25.6-25.6S458.094,171.507,472.6,171.507z M250.734,17.907c14.507,0,25.6,11.093,25.6,25.6s-11.093,25.6-25.6,25.6c-14.507,0-25.6-11.093-25.6-25.6S236.227,17.907,250.734,17.907z M129.56,432.627c5.973,4.267,10.24,11.947,10.24,20.48c0,14.507-11.093,25.6-25.6,25.6s-25.6-11.093-25.6-25.6c0-14.507,11.093-25.6,25.6-25.6C120.174,427.507,125.293,429.214,129.56,432.627z"/>
       <path class="svg-c2" d="M250.734,154.44c61.44,0,110.933,49.493,110.933,110.933s-49.493,110.933-110.933,110.933S139.8,326.814,139.8,265.373S189.294,154.44,250.734,154.44"/>
@@ -29,6 +31,9 @@
   </svg>
   <a href="#/" class="site-nav-title">FairSplit</a>
   <span id="syncStatus" class="sync-status" role="status"></span>
+  <button id="themeToggle" class="theme-toggle" data-act="theme" aria-label="Switch theme">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/><g class="sun"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></g></svg>
+  </button>
 </nav>
 
 <div id="notice" class="notice" role="alert" hidden></div>
@@ -137,6 +142,7 @@
 <script src="js/app/effects.js"></script>
 <script src="js/app/results.js"></script>
 <script src="js/app/history.js"></script>
+<script src="js/app/home.js"></script>
 <script src="js/app/sessions.js"></script>
 
 </body>
