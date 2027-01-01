@@ -26,8 +26,11 @@ def parse_members_input(raw):
     members = []
     raw_guardian_map = {}
 
-    # A name, optionally followed by {guardians}; commas and spaces both separate names.
-    for name, inner in re.findall(r"([^\s,{}]+)(?:\s*\{([^{}]*)\})?", raw):
+    # Commas separate names, so a name can have spaces. {guardians} can follow it.
+    for text, inner in re.findall(r"([^,{}\n]+)(?:\{([^{}]*)\})?", raw):
+        name = " ".join(text.split())
+        if not name:
+            continue
         if name in members:
             print(f"  ⚠️  '{name}' was entered more than once — only the first entry is used.")
             continue
@@ -40,7 +43,7 @@ def parse_members_input(raw):
 
 
 def split_names(raw):
-    return [n for n in re.split(r"[\s,]+", raw) if n]
+    return [n for n in (" ".join(part.split()) for part in raw.split(",")) if n]
 
 
 def validate_guardians(members, raw_guardian_map):
@@ -283,7 +286,7 @@ def main():
     print("💰 Splitwiserrr - Smart Group Expense Splitter")
     print("=" * 60)
 
-    print("Enter names separated by space or comma.")
+    print("Enter names with commas between them, like Clark Kent, Bruce Wayne.")
     print("  Guardian syntax: aman{saloni}      → aman covered by saloni")
     print("                   aman{saloni,ram}  → aman covered equally by saloni & ram")
     print("  Edge case: if a guardian name doesn't exist it's ignored.")
@@ -310,7 +313,7 @@ def main():
 
     for i in range(g):
         print(f"\n🧾 Expense Group #{i+1}")
-        participants = input_participants("  Who participated? (names separated by space or comma): ", members)
+        participants = input_participants("  Who participated? (commas between names): ", members)
 
         num_payers = input_count("  How many payments were made in this group? ", 1)
         payers     = defaultdict(float)

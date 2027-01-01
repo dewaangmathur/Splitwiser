@@ -248,6 +248,7 @@ function readTransfers(prefix, count) {
 
 function getSessionData() {
   return {
+    names: 'commas',
     members: membersText,
     tripDate: document.getElementById('tripDate').value,
     groups: readGroups(),

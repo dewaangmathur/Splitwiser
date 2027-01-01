@@ -8,7 +8,7 @@ const path = require('path');
 const script = ['utils', 'settlement']
   .map(f => fs.readFileSync(path.join(__dirname, '..', 'js/core', `${f}.js`), 'utf8')).join('\n');
 const app = new Function(`${script}
-  return { parseMembersInput, validateGuardians, computeBalances, settle, aggregateWithGuardians, todayISO, findUnblockable, settleWith,
+  return { parseMembersInput, validateGuardians, computeBalances, settle, aggregateWithGuardians, todayISO, KEY_SEP, findUnblockable, settleWith,
            block: pairs => { restrictions = new Set(pairs.map(([a,b]) => restrictionKey(a,b))); } };`)();
 
 const pay = (name, amt) => ({ name, amt });
@@ -29,8 +29,16 @@ function checkSettles(balance, txns) {
   for (const p in left) assert.equal(left[p], 0, `${p} not settled`);
 }
 
-test('multiple guardians parse with commas and spaces', () => {
-  for (const raw of ['aman{saloni,ram}, saloni, ram', 'aman{saloni, ram} saloni ram', 'aman {saloni ram},saloni,ram']) {
+test('names and guardians can have spaces', () => {
+  const r = app.parseMembersInput('Clark  Kent{Bruce Wayne, Tony Stark}, Bruce Wayne,Tony Stark, सलोनी शर्मा');
+  assert.deepEqual(r.members, ['Clark Kent', 'Bruce Wayne', 'Tony Stark', 'सलोनी शर्मा']);
+  assert.deepEqual(app.validateGuardians(r.members, r.rawGuardianMap).guardianMap, { 'Clark Kent': ['Bruce Wayne', 'Tony Stark'] });
+  assert.equal(r.warnings.length, 0);
+  assert.equal(app.parseMembersInput('Ram Aman').warnings.length, 1); // probably forgot the comma
+});
+
+test('multiple guardians parse however they are spaced', () => {
+  for (const raw of ['aman{saloni,ram}, saloni, ram', 'aman{saloni, ram}, saloni,ram', ' aman {saloni , ram},saloni,,ram ']) {
     const r = app.parseMembersInput(raw);
     assert.deepEqual(r.members, ['aman', 'saloni', 'ram']);
     assert.deepEqual(r.rawGuardianMap, { aman: ['saloni', 'ram'] });
@@ -39,8 +47,8 @@ test('multiple guardians parse with commas and spaces', () => {
 });
 
 test('duplicates and unmatched braces give a warning', () => {
-  assert.deepEqual(app.parseMembersInput('A A B').members, ['A', 'B']);
-  assert.equal(app.parseMembersInput('A A B').warnings.length, 1);
+  assert.deepEqual(app.parseMembersInput('A, A, B').members, ['A', 'B']);
+  assert.equal(app.parseMembersInput('A, A, B').warnings.length, 1);
   assert.equal(app.parseMembersInput('A{B, B').warnings.length >= 1, true);
 });
 
@@ -123,11 +131,11 @@ test('random groups: books balance, everyone settles, blocks are respected', () 
 });
 
 test('only payments that leave no other way are unblockable', () => {
-  const b = { A: -100, B: 100, C: 0 }, list = (blocked, m = {}) => [...app.findUnblockable(blocked, b, m, ['A', 'B', 'C']).keys].sort();
+  const b = { A: -100, B: 100, C: 0 }, list = (blocked, m = {}) => [...app.findUnblockable(blocked, b, m, ['A', 'B', 'C']).keys].map(k => k.replace(app.KEY_SEP, ' ')).sort();
   assert.deepEqual(list([]), []); // A can go through C, or straight to B
   assert.deepEqual(list([{ from: 'A', to: 'B' }]), ['A C', 'C B']); // C is now the only way
   assert.deepEqual(list([], { C: ['B'] }), ['A B']); // C has a guardian, so doesn't pass money on
-  assert.deepEqual([...app.findUnblockable([], { A: -100, B: 100 }, {}, ['A', 'B']).keys], ['A B']);
+  assert.deepEqual([...app.findUnblockable([], { A: -100, B: 100 }, {}, ['A', 'B']).keys].map(k => k.replace(app.KEY_SEP, ' ')), ['A B']);
   assert.equal(app.findUnblockable([], {}, {}, ['A', 'B']).keys.size, 0); // nobody owes anything
   const stuck = app.findUnblockable([{ from: 'A', to: 'B' }, { from: 'A', to: 'C' }], b, {}, ['A', 'B', 'C']);
   assert.ok(stuck.stuck && stuck.keys.size === 4);
@@ -145,8 +153,8 @@ test('random groups: ticking every box on offer never leaves a payment without a
       const { stuck, keys } = app.findUnblockable(blocked, b, map, all);
       assert.equal(stuck, false);
       const open = pairs.filter(p => !blocked.includes(p));
-      for (const p of open) assert.equal(keys.has(`${p.from} ${p.to}`), !!bad([...blocked, p])); // greyed out exactly when impossible
-      const free = open.filter(p => !keys.has(`${p.from} ${p.to}`));
+      for (const p of open) assert.equal(keys.has(p.from + app.KEY_SEP + p.to), !!bad([...blocked, p])); // greyed out exactly when impossible
+      const free = open.filter(p => !keys.has(p.from + app.KEY_SEP + p.to));
       if (!free.length) break;
       blocked.push(free[rnd(free.length)]);
     }

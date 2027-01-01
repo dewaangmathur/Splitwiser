@@ -18,9 +18,14 @@ class SplitTests(unittest.TestCase):
         self.assertEqual(txns, [("B", 150.0, "A"), ("C", 150.0, "A")])
 
     def test_parsing(self):
-        for raw in ("aman{saloni,ram} saloni ram", "aman{saloni, ram},saloni,ram"):
+        for raw in ("aman{saloni,ram}, saloni, ram", " aman {saloni , ram},saloni,ram"):
             self.assertEqual(split.parse_members_input(raw),
                              (["aman", "saloni", "ram"], {"aman": ["saloni", "ram"]}))
+
+    def test_names_with_spaces(self):
+        self.assertEqual(split.parse_members_input("Clark  Kent{Bruce Wayne}, Bruce Wayne"),
+                         (["Clark Kent", "Bruce Wayne"], {"Clark Kent": ["Bruce Wayne"]}))
+        self.assertEqual(split.split_names("Clark Kent, Ram "), ["Clark Kent", "Ram"])
 
     def test_guardian_loops_and_chains(self):
         self.assertEqual(split.validate_guardians(["A", "B"], {"A": ["A"]})[0], {})

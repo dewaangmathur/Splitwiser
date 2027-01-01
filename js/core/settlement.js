@@ -1,7 +1,7 @@
 // The settlement maths: who owes what, and a short list of payments that settles it.
 // Nothing here reads or changes the page.
 
-const KEY_SEP = ' '; // names can't contain spaces, so keys are never ambiguous
+const KEY_SEP = '\n'; // names can't contain line breaks, so keys are never ambiguous
 let restrictions = new Set(); // Set of "A B" meaning A cannot pay B
 
 function restrictionKey(a, b) { return a + KEY_SEP + b; }
@@ -15,16 +15,20 @@ function parseMembersInput(raw) {
   if (opens !== closed || opens !== (raw.match(/\}/g) || []).length) {
     warnings.push('⚠️ Unmatched { or } in the member names — please check the guardian format.');
   }
-  // A name, optionally followed by {guardians}. Commas inside the braces belong to the guardian list.
-  for (const [, name, inner] of raw.matchAll(/([^\s,{}]+)(?:\s*\{([^{}]*)\})?/g)) {
+  // Commas separate names, so a name can have spaces. It can be followed by {guardians}, with commas between them too.
+  const tidy = text => text.trim().replace(/\s+/g, ' ');
+  for (const [, text, inner] of raw.matchAll(/([^,{}\n]+)(?:\{([^{}]*)\})?/g)) {
+    const name = tidy(text);
+    if (!name) continue;
     if (result.includes(name)) {
       warnings.push(`⚠️ "${name}" was entered more than once — only the first entry is used. Give people with the same name different labels.`);
       continue;
     }
     result.push(name);
-    const guardians = [...new Set((inner || '').split(/[\s,]+/).filter(Boolean))];
+    const guardians = [...new Set((inner || '').split(/[,\n]/).map(tidy).filter(Boolean))];
     if (guardians.length) rawGuardianMap[name] = guardians;
   }
+  if (result.length === 1 && result[0].includes(' ')) warnings.push(`Only one person added: "${result[0]}". If these are different people, put commas between them.`);
   return { members: result, rawGuardianMap, warnings };
 }
 

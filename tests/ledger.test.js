@@ -70,6 +70,15 @@ test('a session with invalid entries is reported, not miscounted', () => {
   assert.equal(plan.left, 50);
 });
 
+test('sessions saved with spaces between names keep the same people', () => {
+  const old = app.normaliseData({ members: 'Saloni Ram{Saloni Aman}, Aman' });
+  assert.equal(old.members, 'Saloni, Ram{Saloni, Aman}, Aman');
+  assert.deepEqual(app.normaliseData(old), old); // converting again changes nothing
+  assert.equal(app.normaliseData({ names: 'commas', members: 'Clark Kent, Ram' }).members, 'Clark Kent, Ram');
+  const full = (a, b) => ({ id: 's', name: 's', data: app.normaliseData({ names: 'commas', members: `${a}, ${b}`, groups: [group(a, 100, [a, b])], restrictions: [] }) });
+  assert.deepEqual(app.buildPlan([full('Clark Kent', 'Bruce Wayne')], []).remaining.map(key), ['Bruce Wayne>Clark Kent:50.00']);
+});
+
 test('the log describes exactly what changed', () => {
   const a = session('a', 'A B', [group('A', 100, ['A', 'B'])]).data, b = session('a', 'A B', [group('A', 120, ['A', 'B'])]).data;
   assert.deepEqual(app.describeChange(a, b), { added: ['Group 1: A paid ₹120.00'], removed: ['Group 1: A paid ₹100.00'] });
