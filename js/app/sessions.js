@@ -330,7 +330,9 @@ const ACTIONS = {
   combine: () => { const ids = [...picked]; picking = false; picked.clear(); keepCombo(ids); },
   'pick-all': () => { const ids = activeSessions().map(s => s.id); picked = new Set(picked.size === ids.length ? [] : ids); render(); },
   'toggle-deleted': () => { showDeleted = !showDeleted; render(); },
-  links: () => $('linksDialog').showModal(),
+  links: () => openDevices(),
+  'change-login': () => { $('loginForm').hidden = false; $('loginActions').hidden = true; $('loginPassword').focus(); },
+  'sign-out': () => signOut(),
   'close-links': () => $('linksDialog').close(),
   share: () => copyLink(pageUrl(`?view=${store.spaceId}`), 'Friends link copied.'),
   owner: () => copyLink(pageUrl(`?owner=${store.spaceId}`), 'Private link copied. Keep it somewhere safe.')
@@ -345,6 +347,7 @@ function openSpace() {
     if (owner !== mine && valid(mine)) {
       if (confirm('This link opens a different set of sessions than the one on this device. Switch to it? To come back later you will need the private link of the current set.')) id = owner;
     } else id = owner;
+    if (id !== mine) local.remove('fairsplit.login'); // that name belongs to the sessions this device had before
     history.replaceState(null, '', location.pathname + location.hash); // keep the private id out of the address bar
   }
   local.set('fairsplit.space', id);
