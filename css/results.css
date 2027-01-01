@@ -1,39 +1,64 @@
 /* Results sheet: light on purpose, so it's easy to read and looks right as a shared image.
    Kept to plain CSS that the image download can draw (no wide type, no fancy number spacing). */
 .result-actions { max-width: 760px; margin: 0 auto 18px; }
-.sheet { max-width: 760px; margin: 0 auto; background: #fff; color: var(--ink); border-radius: 18px; overflow: hidden; outline: 1px solid var(--line); color-scheme: light; }
+.sheet { max-width: 760px; margin: 0 auto; background: #fff; color: var(--ink); border-radius: 18px; overflow: hidden; padding: 26px; outline: 1px solid var(--line); color-scheme: light; }
 .sheet h2, .sheet h3, .sheet h4, .sheet p, .sheet ul { margin: 0; padding: 0; list-style: none; letter-spacing: 0; font-stretch: 100%; }
-.sheet h2 { font-size: 32px; line-height: 1.2; font-weight: 700; overflow-wrap: anywhere; }
-.sheet h3 { font-size: 21px; font-weight: 700; }
-.sheet h4 { font-size: 17px; font-weight: 650; margin: 16px 0 2px; }
+.sheet h3 { font-size: 24px; font-weight: 700; }
+.sheet h4 { font-size: 17px; font-weight: 700; margin: 20px 0 4px; }
 .sheet p, .sheet small, .sheet footer { color: #44686b; }
-.sheet section { padding: 24px 30px 6px; }
-.sheet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; padding: 28px 30px 24px; }
-.sheet-total { text-align: right; white-space: nowrap; color: #44686b; }
-.sheet-total span { display: block; }
-.sheet-total strong { font-size: 26px; line-height: 1.2; color: var(--ink); }
-.sheet .sheet-main { background: #dff5f4; padding: 22px 30px; }
-.sheet-main h3 { font-size: 25px; margin-bottom: 8px; }
-.sheet-pay { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; padding: 11px 0; border-top: 1px solid #b4dedd; font-size: 20px; font-weight: 600; }
-.sheet-from, .sheet-to { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.sheet-arrow { width: 24px; color: #0b6770; }
-.sheet-amt { text-align: right; white-space: nowrap; font-weight: 700; }
-.sheet-pay .sheet-amt { min-width: 110px; }
-.sheet-pay.done { color: #44686b; font-weight: 500; }
-.sheet-paid { background: #1f7d84; color: #fff; border-radius: 6px; padding: 1px 9px; margin-left: 8px; font-size: 15px; font-weight: 600; }
-.sheet-warning { flex-basis: 100%; color: #a3291a; font-size: 15px; font-weight: 500; }
-.sheet table { width: 100%; border-collapse: collapse; margin-top: 6px; }
-.sheet th, .sheet td { padding: 9px 0 9px 12px; text-align: right; border-top: 1px solid #d9e9e8; white-space: nowrap; }
-.sheet th { padding-left: 0; text-align: left; font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
-.sheet thead th, .sheet thead td { border: 0; color: #44686b; font-weight: 400; padding-bottom: 4px; }
-.sheet td.owes { color: #b3361f; font-weight: 700; }
-.sheet td.gets { color: #0f6e63; font-weight: 700; }
-.sheet-row, .sheet-sum { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
-.sheet-row strong { font-size: 19px; white-space: nowrap; }
-.sheet-lines li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 9px 0; border-top: 1px solid #d9e9e8; overflow-wrap: anywhere; }
-.sheet-row + .sheet-lines { margin-top: 8px; }
-.sheet-lines strong { font-weight: 600; }
-.sheet-lines small { display: block; font-size: 15.5px; line-height: 1.4; }
-.sheet section > p { padding: 8px 0; }
-.sheet-sum { margin: 18px 30px 0; padding-top: 14px; border-top: 3px solid var(--ink); font-size: 21px; font-weight: 700; }
-.sheet footer { padding: 20px 30px 26px; font-size: 15px; }
+.sheet small { font-size: 15.5px; }
+.sheet b { font-weight: 650; }
+.sheet section { padding-top: 32px; }
+
+/* The answer */
+.final-card { background: #fff6d6; border: 3px solid var(--ink); border-radius: 16px; overflow: hidden; }
+.final-card header { display: flex; justify-content: space-between; align-items: center; gap: 18px; background: #ffd95c; padding: 18px 24px; border-bottom: 3px solid var(--ink); }
+.final-card h2 { font-size: 30px; line-height: 1.15; font-weight: 700; }
+.final-card header p { color: var(--ink); overflow-wrap: anywhere; }
+.final-card header strong { font-size: 25px; white-space: nowrap; }
+.final-card ul { padding: 18px 18px 6px; }
+.final-card h3 { font-size: 17px; padding: 4px 24px 0; }
+.final-card h3 + ul { padding-top: 8px; }
+.final-card footer { padding: 4px 24px 16px; font-size: 15px; }
+.final-none { padding: 22px 24px 12px; font-size: 20px; }
+.final-pay { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; background: #fff; border: 1px solid #e6cf85; border-radius: 12px; padding: 12px 14px 12px 20px; margin-bottom: 10px; font-size: 22px; font-weight: 700; }
+.final-from, .final-to { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.final-from { color: #a3291a; }
+.final-to { color: #0f6e63; }
+.final-arrow { width: 28px; }
+.final-amt { min-width: 120px; text-align: center; white-space: nowrap; background: var(--ink); color: #fff; border-radius: 9px; padding: 3px 14px; }
+.final-pay.done { background: none; font-size: 18px; font-weight: 500; padding-top: 7px; padding-bottom: 7px; }
+.final-pay.done .final-from, .final-pay.done .final-to { color: #44565a; }
+.final-pay.done .final-amt { background: #1b6b62; font-weight: 600; }
+.final-warning { flex-basis: 100%; color: #a3291a; font-size: 15px; font-weight: 500; }
+
+/* Tables that add up */
+.table-wrap { overflow-x: auto; }
+.sheet table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+.sheet th, .sheet td { padding: 9px 0 9px 14px; text-align: right; border-top: 1px solid #d9e9e8; white-space: nowrap; }
+.sheet th { padding-left: 0; text-align: left; font-weight: 600; }
+.sheet td:last-child { font-weight: 700; }
+.sheet thead th, .sheet thead td { border: 0; color: #44686b; font-weight: 400; padding-bottom: 4px; vertical-align: bottom; }
+.sheet thead td { white-space: normal; }
+.sheet td.owes { color: #a3291a; }
+.sheet td.gets { color: #0f6e63; }
+
+.sheet .table-note { font-size: 15px; padding-top: 6px; }
+
+/* One session */
+.session-block { margin-top: 32px; padding-top: 24px !important; border-top: 3px solid var(--ink); }
+.sheet-row, .sheet-sum, .expense-line, .dues li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.sheet-row > div:first-child, .expense-line > span, .dues li > span { min-width: 0; overflow-wrap: anywhere; }
+.spent { text-align: right; white-space: nowrap; }
+.spent small { margin-right: 8px; }
+.spent strong { font-size: 22px; }
+.expense { background: #eef8f7; border-radius: 12px; padding: 14px 18px; margin-top: 12px; }
+.expense-line { font-size: 18px; padding: 3px 0; }
+.expense-line strong, .dues strong { white-space: nowrap; }
+.expense-split { margin-top: 8px; }
+.who { display: inline-block; background: #fff; border: 1px solid #b4d3d1; border-radius: 8px; padding: 1px 10px; margin: 5px 3px 0 0; font-size: 16px; overflow-wrap: anywhere; }
+.who.payer { background: #ffd95c; border-color: #b98a00; font-weight: 700; }
+.expense-line .who { margin-top: 0; }
+.dues li { padding: 8px 0; border-top: 1px solid #d9e9e8; }
+.dues small { display: block; }
+.sheet-sum { margin-top: 30px; padding-top: 14px; border-top: 3px solid var(--ink); font-size: 21px; font-weight: 700; }

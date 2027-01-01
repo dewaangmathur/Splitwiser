@@ -35,16 +35,24 @@
   .pay-amt.rupee { width: 118px; }
 }
 @media (max-width: 600px) {
-  .sheet section, .sheet .sheet-main, .sheet-head, .sheet footer { padding-left: 18px; padding-right: 18px; }
-  .sheet-sum { margin-inline: 18px; }
-  .sheet-head { flex-wrap: wrap; gap: 10px; }
-  .sheet-total { text-align: left; }
-  .sheet h2 { font-size: 27px; }
-  .sheet-pay { font-size: 18px; gap: 4px 8px; }
-  .sheet-pay .sheet-amt { min-width: 72px; }
-  .sheet-paid { margin-left: 0; }
-  .sheet th, .sheet td { padding-left: 8px; font-size: 15.5px; }
+  .sheet { padding: 12px; border-radius: 16px; }
+  .sheet section, .sheet-sum { padding-inline: 6px; }
+  .final-card header { padding: 14px 16px; }
+  .final-card h2 { font-size: 24px; }
+  .final-card header strong { font-size: 20px; }
+  .final-card ul { padding: 12px 10px 4px; }
+  .final-card h3, .final-card footer { padding-inline: 14px; }
+  .final-pay { font-size: 18px; gap: 4px 8px; padding: 10px 10px 10px 12px; }
+  .final-pay.done { font-size: 16px; }
+  .final-arrow { width: 20px; }
+  .final-amt { min-width: 0; padding: 3px 9px; }
+  .sheet table { font-size: 15px; }
+  .sheet th, .sheet td { padding-left: 8px; }
+  /* The answer stays in view while the other columns scroll */
+  .sheet td:last-child { position: sticky; right: 0; background: #fff; white-space: normal; min-width: 58px; line-height: 1.25; }
+  .sheet tbody th { white-space: normal; overflow-wrap: anywhere; min-width: 62px; }
   .sheet th { padding-left: 0; }
+  .expense { padding: 12px; }
   .tabs { gap: 18px; }
   .log-entry { padding: 14px; }
   .changes li { grid-template-columns: 74px minmax(0, 1fr); }

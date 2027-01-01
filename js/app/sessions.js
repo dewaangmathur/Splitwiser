@@ -141,7 +141,7 @@ function parseRoute() {
   if (view === 'combine') return { view, ids: ids.split(',').filter(Boolean), tab: COMBINED_TABS[tab] ? tab : 'results' };
   return { view: 'home', ids: [], tab: view === 'history' ? 'history' : 'sessions' };
 }
-const viewedSessions = () => route.ids.map(findSession).filter(s => s && !s.deletedAt);
+const viewedSessions = () => route.ids.map(findSession).filter(s => s && !s.deletedAt).sort((a, b) => a.createdAt - b.createdAt); // oldest first
 
 function navigate() {
   document.querySelector('.coin-shower')?.remove();
@@ -288,7 +288,9 @@ async function copyLink(link, message) {
 
 const ACTIONS = {
   'copy-result': copyResult,
-  'download-result': downloadResult,
+  'download-card': b => downloadImage(b, $('finalCard'), 'final'),
+  'download-result': b => downloadImage(b, $('resultSheet'), 'full'),
+  'download-pdf': b => downloadPdf(b, $('resultSheet')),
   new: createSession,
   delete: b => setDeleted(b.dataset.id, true),
   restore: b => setDeleted(b.dataset.id, false),
