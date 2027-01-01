@@ -53,9 +53,9 @@
   .final-card ul { padding: 12px 10px 4px; }
   .sheet .final-card .about { padding: 10px 14px 0; }
   .final-card h3, .final-card footer { padding-inline: 14px; }
-  .final-pay { font-size: 17px; gap: 4px 6px; padding: 10px; }
-  .final-pay.done { font-size: 16px; }
-  .final-arrow { width: 20px; }
+  .final-pay { font-size: 16px; gap: 4px 5px; padding: 10px; }
+  .final-pay.done { font-size: 15px; }
+  .final-arrow { width: 17px; }
   .final-amt { min-width: 0; padding: 3px 9px; }
   .sheet table { font-size: 15px; }
   .sheet th, .sheet td { padding-left: 8px; }
