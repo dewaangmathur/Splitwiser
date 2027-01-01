@@ -38,12 +38,34 @@ function buildMatrix() {
   updateRestrictionNote();
 }
 
+// Grey out the boxes that would leave someone with no way to pay. Runs again after every tick,
+// because each block can make others impossible (and unticking can free them up).
 function updateRestrictionNote() {
+  const ticked = getCheckedRestrictions();
+  const limits = unblockablePayments(ticked);
+  let greyed = 0;
+  members.forEach((from, r) => members.forEach((to, c) => {
+    const cb = document.getElementById(`r_${r}_${c}`);
+    if (!cb) return;
+    cb.disabled = limits.keys.has(restrictionKey(from, to));
+    cb.title = !cb.disabled ? '' : limits.stuck ? 'Untick something first' : `Can't be blocked: someone would have no way to pay what they owe`;
+    if (cb.disabled) greyed++;
+  }));
   const note = document.getElementById('restrictionNote');
-  const blocked = getCheckedRestrictions();
-  if (blocked.length === 0) { note.classList.add('hidden'); return; }
-  note.classList.remove('hidden');
-  note.innerHTML = `⚠️ <strong>${blocked.length} restriction(s) active.</strong> The engine will reroute payments through intermediaries. If no valid route exists, the blocked payment is shown with a warning.`;
+  note.classList.toggle('hidden', !greyed && !ticked.length);
+  note.classList.toggle('stuck', limits.stuck);
+  note.textContent = limits.stuck
+    ? "With these blocks, someone has no way to pay what they owe. Untick one or more to fix it."
+    : [ticked.length ? `${ticked.length} blocked. Money will go through someone else where needed.` : '',
+       greyed ? "Greyed-out boxes can't be blocked, because someone would have no way to pay what they owe." : ''].filter(Boolean).join(' ');
+}
+
+function unblockablePayments(ticked) {
+  const groups = readGroups(), debts = readTransfers('debt', customDebtCount), paid = readTransfers('ap', apCounters.global);
+  // Amounts that can't be settled yet say nothing about who needs to pay whom
+  if (findInputProblems(groups, debts, paid).length) return { stuck: false, keys: new Set() };
+  const balance = computeBalances(groups.filter(g => g.participants.length), debts.filter(d => d.amt), paid.filter(d => d.amt));
+  return findUnblockable(ticked.map(k => { const [from, to] = k.split(KEY_SEP); return { from, to }; }), balance, guardianMap, members);
 }
 
 function getCheckedRestrictions() {

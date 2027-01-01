@@ -77,5 +77,7 @@
 .restriction-matrix th, .restriction-matrix td:first-child { font-weight: 600; background: var(--raised); }
 .restriction-matrix td:first-child { text-align: left; }
 .restriction-matrix input { vertical-align: middle; }
+.restriction-note.stuck { color: var(--coral); }
+.restriction-matrix input:disabled { cursor: not-allowed; border-color: var(--line); background: repeating-linear-gradient(135deg, var(--line) 0 2px, transparent 2px 6px); }
 .restriction-matrix input:checked { background-color: var(--coral); border-color: var(--coral); }
 .cell-self { color: var(--muted); }

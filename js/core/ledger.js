@@ -36,12 +36,6 @@ function sessionBalance(data, ticks = []) {
   return aggregateWithGuardians(raw, guardians, people).aggBalance;
 }
 
-function settleWith(blocked, balance, people) {
-  const before = restrictions;
-  restrictions = new Set(blocked.map(r => restrictionKey(r.from, r.to)));
-  try { return settle(balance, people); } finally { restrictions = before; }
-}
-
 // Payments still to be made. While every ticked payment matches the original plan, the other rows
 // stay exactly as they were. If the session was edited since, the rest is worked out again.
 function remainingPayments(before, after, ticks, blocked, people) {

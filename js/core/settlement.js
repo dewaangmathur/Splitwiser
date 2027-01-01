@@ -204,3 +204,28 @@ function aggregateWithGuardians(balance, guardianMap, allMembers) {
   // Someone with a guardian doesn't handle money, so payments aren't rerouted through them either
   return { aggTransactions: settle(agg, allMembers.filter(m => !guardianMap[m])), notes, aggBalance: agg };
 }
+
+// Settle with a given list of blocked payments instead of the saved ones
+function settleWith(blocked, balance, people) {
+  const before = restrictions;
+  restrictions = new Set(blocked.map(r => restrictionKey(r.from, r.to)));
+  try { return settle(balance, people); } finally { restrictions = before; }
+}
+
+// Which payments can't be blocked on top of `blocked` ([{from, to}]) without leaving someone no way to
+// pay what they owe? Checks the plan before and, if there are guardians, after they take over.
+// Returns { stuck, keys }: stuck means the current blocks already leave no way, so nothing more can be added.
+function findUnblockable(blocked, balance, guardianMap, allMembers) {
+  const plans = [{ balance, people: allMembers }];
+  if (Object.keys(guardianMap).length) {
+    plans.push({ balance: aggregateWithGuardians(balance, guardianMap, allMembers).aggBalance, people: allMembers.filter(m => !guardianMap[m]) });
+  }
+  const works = list => plans.every(p => !settleWith(list, p.balance, p.people).some(t => t.blocked));
+  const already = new Set(blocked.map(r => restrictionKey(r.from, r.to)));
+  const stuck = !works(blocked), keys = new Set();
+  for (const from of allMembers) for (const to of allMembers) {
+    if (from === to || already.has(restrictionKey(from, to))) continue;
+    if (stuck || !works([...blocked, { from, to }])) keys.add(restrictionKey(from, to));
+  }
+  return { stuck, keys };
+}
