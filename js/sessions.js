@@ -33,8 +33,8 @@ function createSession() {
   const name = `Session ${allSessions().length + 1}`;
   const session = { name, description: '', createdAt: now, updatedAt: now, rev: randomId(8) };
   store.write(withLog({ [`live/sessions/${id}`]: session }, 'created', [{ id, name }]));
+  nameNewSession = true;
   location.hash = `#/session/${id}`;
-  setTimeout(() => $('sessionName').select(), 50);
 }
 
 function setDeleted(id, deleted) {
@@ -51,6 +51,7 @@ function setDeleted(id, deleted) {
 
 // ── Editor: load, autosave, log ─────────────────────────────────
 
+let nameNewSession = false; // put the cursor in the name once the editor shows
 let openId = '', savedForm = '', myRev = '', saveTimer, burst = null;
 
 const readForm = () => ({ name: $('sessionName').value.trim() || 'Untitled session', description: $('sessionDesc').value.trim(), data: getSessionData() });
@@ -121,6 +122,7 @@ function tickPayment(row) {
   const sessions = viewedSessions(), id = timeId();
   store.write(withLog({ [`live/payments/${id}`]: { from, to, amt, at: Date.now(), sessions: sessions.map(s => s.id) } },
     'paid', sessions, { from, to, amt }));
+  celebratePayment(from, to, id);
 }
 
 function undoPayment(id) {
@@ -143,13 +145,14 @@ function parseRoute() {
 const viewedSessions = () => route.ids.map(findSession).filter(s => s && !s.deletedAt);
 
 function navigate() {
+  document.querySelector('.coin-shower')?.remove();
   if (openId) saveForm();
   const before = route;
   route = parseRoute();
   if (route.view !== 'session' || route.ids[0] !== openId) openId = '';
   if (route.tab === 'history' && (before.tab !== 'history' || before.ids[0] !== route.ids[0])) loadLogs();
-  render();
-  if (before.view !== route.view) window.scrollTo(0, 0);
+  const sameScreen = before.view === route.view && before.tab === route.tab;
+  transition(() => { render(); if (before.view !== route.view) window.scrollTo(0, 0); }, sameScreen);
 }
 
 function render() {
@@ -158,38 +161,46 @@ function render() {
   $('sessionView').hidden = route.view !== 'session';
   if (!store.loaded && !Object.keys(store.live.sessions).length) {
     $('sessionView').hidden = true; $('combineView').hidden = true; $('homeView').hidden = false;
-    $('homeView').innerHTML = `<div class="card empty">${store.status === 'connecting' ? 'Loading your sessions…' : 'Your sessions will appear here once the connection is back.'}</div>`;
+    setHTML($('homeView'), `<div class="card empty">${store.status === 'connecting' ? 'Loading your sessions…' : 'Your sessions will appear here once the connection is back.'}</div>`);
     return;
   }
   ({ home: renderHome, combine: renderCombine, session: renderSession })[route.view]();
 }
 
+// Replace the contents only if something changed, so running animations and typed amounts survive a sync
+const shownHTML = new WeakMap();
+function setHTML(el, html) { if (shownHTML.get(el) !== html) { shownHTML.set(el, html); el.innerHTML = html; } }
+
 const tabsHTML = (tabs, current, base) => Object.entries(tabs).map(([id, label]) =>
   `<a role="tab" aria-selected="${id === current}" class="tab ${id === current ? 'active' : ''}" href="${esc(base)}/${id}">${label}</a>`).join('');
 
-function statusHTML(session) {
-  const plan = buildPlan([session], allPayments());
-  if (plan.problems.length) return `<span class="chip warn">Needs fixing</span>`;
-  if (plan.notCounted.length) return `<span class="chip">In a combined settlement</span>`;
-  if (!plan.total && !plan.remaining.length && !plan.paid.length) return `<span class="chip">No expenses yet</span>`;
-  return plan.remaining.length ? `<span class="chip due">${money(plan.left)} left to pay</span>` : `<span class="chip done">All settled</span>`;
+// The coin fills with gold as a session gets paid
+function sessionStatus(session) {
+  const plan = buildPlan([session], allPayments()), paid = plan.paid.reduce((a, p) => a + p.amt, 0);
+  const coin = part => `<span class="coin" style="--part:${part}" aria-hidden="true"><span>₹</span></span>`;
+  const chip = (text, kind = '') => `<span class="chip ${kind}">${text}</span>`;
+  if (plan.problems.length) return { coin: coin(0), chip: chip('Needs fixing', 'warn') };
+  if (plan.notCounted.length) return { coin: coin(0), chip: chip('In a combined settlement') };
+  if (!plan.total && !plan.remaining.length && !plan.paid.length) return { coin: coin(0), chip: chip('No expenses yet') };
+  return plan.remaining.length ? { coin: coin(paid / (paid + plan.left)), chip: chip(`${money(plan.left)} left`, 'due') } : { coin: coin(1), chip: chip('All settled', 'done') };
 }
 
 function renderHome() {
   const sessions = activeSessions(), deleted = allSessions().filter(s => s.deletedAt);
   picked = new Set([...picked].filter(id => sessions.some(s => s.id === id)));
-  const list = sessions.map(s => `
+  const list = sessions.map(s => { const status = sessionStatus(s); return `
     <div class="card session-card">
       ${sessions.length > 1 ? `<input type="checkbox" data-pick="${esc(s.id)}" ${picked.has(s.id) ? 'checked' : ''} aria-label="Select ${esc(s.name)} to combine">` : ''}
+      ${status.coin}
       <a class="session-link" href="#/session/${esc(s.id)}">
         <strong class="session-title">${esc(s.name)}</strong>
         ${s.description ? `<span class="session-note">${esc(s.description)}</span>` : ''}
         <span class="session-meta">${people(parsePeople(s.data).members.length)}, ${money(sessionTotal(s.data))} spent. Edited ${when(s.updatedAt)}</span>
       </a>
-      ${statusHTML(s)}
+      ${status.chip}
       ${store.readOnly ? '' : `<button class="quiet-btn" data-act="delete" data-id="${esc(s.id)}" aria-label="Delete ${esc(s.name)}">Delete</button>`}
-    </div>`).join('');
-  $('homeView').innerHTML = `
+    </div>`; }).join('');
+  setHTML($('homeView'), `
     <div class="page-head">
       <h1>${route.tab === 'history' ? 'History' : 'Sessions'}</h1>
       <div class="actions">
@@ -200,26 +211,26 @@ function renderHome() {
       </div>
     </div>
     ${route.tab === 'history' ? historyHTML() : `
-      ${list || `<div class="card empty">${store.readOnly ? 'Nothing has been shared here yet.' : 'Start a session for a trip, a flat or a night out. Everything you enter is saved as you type.'}</div>`}
+      ${list ? `<div class="session-list">${list}</div>` : `<div class="card empty">${store.readOnly ? 'Nothing has been shared here yet.' : 'Start a session for a trip, a flat or a night out. Everything you enter is saved as you type.'}</div>`}
       ${sessions.length > 1 ? `<div class="combine-bar">
         <button data-act="combine" ${picked.size < 2 ? 'disabled' : ''}>Combine ${picked.size > 1 ? `${picked.size} sessions` : 'sessions'}</button>
         <button class="quiet-btn" data-act="pick-all">${picked.size === sessions.length ? 'Clear selection' : 'Select all'}</button>
         <span>Tick two or more sessions to settle them together.</span></div>` : ''}
       ${deleted.length && !store.readOnly ? `<button class="quiet-btn" data-act="toggle-deleted">${showDeleted ? 'Hide' : 'Show'} deleted (${deleted.length})</button>` : ''}
       ${showDeleted ? deleted.map(s => `<div class="card session-card deleted"><span class="session-link"><strong class="session-title">${esc(s.name)}</strong><span class="session-meta">Deleted ${when(s.deletedAt)}</span></span>
-        <button class="quiet-btn" data-act="restore" data-id="${esc(s.id)}">Restore</button></div>`).join('') : ''}`}`;
+        <button class="quiet-btn" data-act="restore" data-id="${esc(s.id)}">Restore</button></div>`).join('') : ''}`}`);
 }
 
 function renderCombine() {
   const sessions = viewedSessions();
-  if (sessions.length < 2) { $('combineView').innerHTML = `<a href="#/" class="back-link">All sessions</a><div class="card empty">Pick at least two sessions from the list to combine them.</div>`; return; }
+  if (sessions.length < 2) { setHTML($('combineView'), `<a href="#/" class="back-link">All sessions</a><div class="card empty">Pick at least two sessions from the list to combine them.</div>`); return; }
   const plan = buildPlan(sessions, allPayments());
-  $('combineView').innerHTML = `
+  setHTML($('combineView'), `
     <a href="#/" class="back-link">All sessions</a>
     <div class="page-head"><h1>Combined settlement</h1></div>
     <p class="section-hint">${sessions.map(s => esc(s.name)).join(', ')}. People are matched by name, ignoring capitals.</p>
     <div class="tabs" role="tablist">${tabsHTML({ settle: TABS.settle, people: TABS.people }, route.tab, `#/combine/${route.ids.join(',')}`)}</div>
-    ${route.tab === 'people' ? peopleHTML(plan) : settleHTML(plan)}`;
+    ${route.tab === 'people' ? peopleHTML(plan) : settleHTML(plan)}`);
 }
 
 function renderSession() {
@@ -227,7 +238,7 @@ function renderSession() {
   if (!session || session.deletedAt) {
     openId = '';
     $('sessionView').hidden = true; $('homeView').hidden = false;
-    $('homeView').innerHTML = `<div class="card empty">This session ${session ? 'was deleted' : "doesn't exist"}. <a href="#/">See all sessions</a></div>`;
+    setHTML($('homeView'), `<div class="card empty">This session ${session ? 'was deleted' : "doesn't exist"}. <a href="#/">See all sessions</a></div>`);
     return;
   }
   if (openId !== session.id) { openId = session.id; loadForm(session); }
@@ -236,9 +247,12 @@ function renderSession() {
   $('sessionTabs').innerHTML = tabsHTML(TABS, route.tab, `#/session/${session.id}`);
   $('editPanel').hidden = route.tab !== 'edit';
   $('sessionPanel').hidden = route.tab === 'edit';
-  if (route.tab === 'edit') return;
+  if (route.tab === 'edit') {
+    if (nameNewSession) { nameNewSession = false; $('sessionName').select(); }
+    return;
+  }
   const plan = route.tab === 'history' ? null : buildPlan([session], allPayments());
-  $('sessionPanel').innerHTML = plan ? (route.tab === 'people' ? peopleHTML(plan) : settleHTML(plan)) : historyHTML(session.id);
+  setHTML($('sessionPanel'), plan ? (route.tab === 'people' ? peopleHTML(plan) : settleHTML(plan)) : historyHTML(session.id));
 }
 
 function noticesHTML(plan) {
@@ -252,24 +266,27 @@ function settleHTML(plan) {
   const canTick = !store.readOnly && !plan.problems.length;
   const sum = plan.paid.reduce((a, p) => a + p.amt, 0), all = sum + plan.left;
   const row = (t, done) => `
-    <li class="pay-row ${done ? 'paid' : ''}" ${done ? '' : `data-from="${esc(t.from)}" data-to="${esc(t.to)}" data-max="${t.amt}"`}>
+    <li class="pay-row ${done ? 'paid' : ''}" ${done ? `data-payment="${esc(t.id)}"` : `data-from="${esc(t.from)}" data-to="${esc(t.to)}" data-max="${t.amt}"`}>
       <button class="tick" ${canTick ? '' : 'disabled'} data-act="${done ? 'undo' : 'tick'}" ${done ? `data-id="${esc(t.id)}"` : ''} aria-pressed="${done}"
-        aria-label="${done ? 'Undo' : 'Mark as paid'}: ${esc(t.from)} to ${esc(t.to)}, ${money(t.amt)}">✓</button>
+        aria-label="${done ? 'Undo' : 'Mark as paid'}: ${esc(t.from)} to ${esc(t.to)}, ${money(t.amt)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
       <span class="pay-who"><strong>${esc(t.from)}</strong> ${done ? 'paid' : 'pays'} <strong>${esc(t.to)}</strong>
         ${done ? `<small>${when(t.at)}</small>` : ''}${t.blocked ? `<small class="blocked-text">You blocked this payment, but no allowed route exists.</small>` : ''}</span>
-      ${done || !canTick ? `<span class="pay-amt">${money(t.amt)}</span>` : `<label class="pay-amt">₹<input type="number" min="0.01" max="${t.amt}" step="0.01" value="${t.amt.toFixed(2)}" aria-label="Amount paid"></label>`}
+      ${done || !canTick ? `<span class="pay-amt">${money(t.amt)}</span>` : `<label class="pay-amt rupee"><input type="number" min="0.01" max="${t.amt}" step="0.01" value="${t.amt.toFixed(2)}" aria-label="Amount paid"></label>`}
     </li>`;
   return noticesHTML(plan) + `
+    <div class="settle-layout">${moneyMapHTML(plan)}
     <div class="card settle-card">
       ${all ? `<div class="progress-head"><strong>${plan.left ? `${money(plan.left)} left to pay` : 'All settled'}</strong><span>${money(sum)} of ${money(all)} paid</span></div>
       <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.floor(sum / all * 100)}" aria-label="Paid so far"><span style="width:${sum / all * 100}%"></span></div>` : ''}
       ${plan.remaining.length ? `${canTick ? '<p class="section-hint">Tick a payment once the money is paid. For a part payment, change the amount first.</p>' : ''}<ul class="pay-list">${plan.remaining.map(t => row(t, false)).join('')}</ul>` : all ? '' : '<p class="empty">Nobody owes anything.</p>'}
       ${plan.paid.length ? `<h3>Paid</h3><ul class="pay-list">${plan.paid.map(t => row(t, true)).join('')}</ul>` : ''}
-    </div>`;
+    </div></div>`;
 }
 
 function peopleHTML(plan) {
   if (!plan.people.length) return noticesHTML(plan) + '<div class="card empty">Add members to see what each person owes.</div>';
+  const most = Math.max(1, ...plan.people.flatMap(p => [p.spent, p.share]));
+  const bar = (label, amt, kind) => `<div class="bar-row"><span>${label}</span><span class="bar ${kind}"><i style="width:${amt / most * 100}%"></i></span><span>${money(amt)}</span></div>`;
   const line = (rows, text) => rows.map(t => `<li>${text(t)}</li>`).join('');
   return noticesHTML(plan) + `<div class="people-grid">${plan.people.map(p => {
     const owes = p.pays.reduce((a, t) => a + t.amt, 0), due = p.gets.reduce((a, t) => a + t.amt, 0), net = Math.round((due - owes) * 100) / 100;
@@ -280,7 +297,7 @@ function peopleHTML(plan) {
       <p class="person-net ${net < 0 ? 'owes' : net > 0 ? 'due' : ''}">${net < 0 ? `Owes ${money(-net)}` : net > 0 ? `Gets ${money(net)}` : items ? 'Passes money on' : 'Settled'}</p>
       ${items ? `<ul class="person-list">${items}</ul>` : ''}
       ${done ? `<ul class="person-list done">${done}</ul>` : ''}
-      <p class="person-stats">Spent ${money(p.spent)}, share of costs ${money(p.share)}</p>
+      <div class="person-stats">${bar('Spent', p.spent, 'spent')}${bar('Share', p.share, 'share')}</div>
     </section>`; }).join('')}</div>`;
 }
 
@@ -311,7 +328,7 @@ function historyHTML(sessionId) {
 
 const pageUrl = query => location.origin + (location.protocol === 'file:' ? 'file://' : '') + location.pathname + query;
 async function copyLink(link, message) {
-  try { await navigator.clipboard.writeText(link); alert(message); } catch { prompt('Copy this link:', link); }
+  try { await navigator.clipboard.writeText(link); toast(message); } catch { prompt('Copy this link:', link); }
 }
 
 const ACTIONS = {
