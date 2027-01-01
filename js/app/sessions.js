@@ -118,7 +118,10 @@ function tickPayment(row) {
   const { from, to, max } = row.dataset;
   const input = row.querySelector('input'), amt = toPaise(parseFloat(input.value)) / 100;
   if (!(amt > 0) || amt > +max) { alert(`Enter an amount between ₹0.01 and ${money(+max)}.`); input.value = max; return; }
-  const sessions = viewedSessions(), id = timeId();
+  const sessions = viewedSessions(), ids = sessions.map(s => s.id).sort().join();
+  // The same tick made on two devices at once gets the same id, so it's only counted once
+  const earlier = allPayments().filter(p => p.from === from && p.to === to && [...p.sessions].sort().join() === ids).map(p => p.id).sort();
+  const id = `t${textHash(JSON.stringify([ids, from, to, amt, earlier]))}`;
   store.write(withLog({ [`live/payments/${id}`]: { from, to, amt, at: Date.now(), sessions: sessions.map(s => s.id) } },
     'paid', sessions, { from, to, amt }));
   celebratePayment(from, to, id);
@@ -133,12 +136,13 @@ function undoPayment(id) {
 
 const TABS = { results: 'Results', settle: 'Settle up', edit: 'Edit', people: 'People', history: 'History' }; // in the order shown
 const COMBINED_TABS = { results: TABS.results, settle: TABS.settle, people: TABS.people };
+let started = false;
 let route = { view: 'home', ids: [], tab: 'edit' };
 
 function parseRoute() {
   const [view, ids = '', tab] = location.hash.replace(/^#\//, '').split('/');
   if (view === 'session') return { view, ids: [ids], tab: TABS[tab] ? tab : 'results' };
-  if (view === 'combine') return { view, ids: ids.split(',').filter(Boolean), tab: COMBINED_TABS[tab] ? tab : 'results' };
+  if (view === 'combine') return { view, ids: [...new Set(ids.split(',').filter(Boolean))], tab: COMBINED_TABS[tab] ? tab : 'results' };
   return { view: 'home', ids: [], tab: view === 'history' ? 'history' : 'sessions' };
 }
 const viewedSessions = () => route.ids.map(findSession).filter(s => s && !s.deletedAt).sort((a, b) => a.createdAt - b.createdAt); // oldest first
@@ -150,7 +154,8 @@ function navigate() {
   route = parseRoute();
   if (route.view !== 'session' || route.ids[0] !== openId) openId = '';
   if (route.tab === 'history' && (before.tab !== 'history' || before.ids[0] !== route.ids[0])) loadLogs();
-  const sameScreen = before.view === route.view && before.tab === route.tab;
+  const sameScreen = !started || (before.view === route.view && before.tab === route.tab); // nothing to fade from at start-up
+  started = true;
   transition(() => { render(); if (before.view !== route.view) window.scrollTo(0, 0); }, sameScreen);
 }
 
@@ -327,7 +332,15 @@ function openSpace() {
 
 const STATUS = { connecting: 'Connecting…', saving: 'Saving…', saved: 'Saved', offline: 'Offline. Changes will be saved when you reconnect.', refused: 'Not saving' };
 
-document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) ACTIONS[b.dataset.act](b); });
+// A double click must not act twice: after the first tick the next payment slides under the pointer
+let lastAct = { act: '', at: 0, x: 0, y: 0 };
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b || b.disabled) return;
+  const repeat = b.dataset.act === lastAct.act && e.timeStamp - lastAct.at < 500 && Math.hypot(e.clientX - lastAct.x, e.clientY - lastAct.y) < 12;
+  lastAct = { act: b.dataset.act, at: e.timeStamp, x: e.clientX, y: e.clientY };
+  if (!repeat) ACTIONS[b.dataset.act](b);
+});
 document.addEventListener('change', e => {
   const id = e.target.dataset.pick;
   if (!id) return;
