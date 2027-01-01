@@ -17,7 +17,7 @@ async function drawElement(el) {
 function saveFile(blob, kind, extension) {
   const name = resultTitle(viewedSessions()).replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 60);
   const link = document.createElement('a');
-  link.download = ['fairsplit', name, kind].filter(Boolean).join('-') + extension;
+  link.download = ['splitwiserrr', name, kind].filter(Boolean).join('-') + extension;
   link.href = URL.createObjectURL(blob);
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60000);
