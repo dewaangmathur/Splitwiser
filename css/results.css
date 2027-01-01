@@ -24,7 +24,7 @@
 .final-card footer { padding: 4px 24px 16px; font-size: 15px; }
 .sheet .final-card .about { margin: 0; padding: 14px 24px 0; }
 .final-card .about + ul { padding-top: 10px; }
-.final-none { padding: 22px 24px 12px; font-size: 20px; }
+.sheet .final-none { padding: 22px 24px 12px; font-size: 20px; }
 .final-pay { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; background: #fff; border: 1px solid #e6cf85; border-radius: 12px; padding: 12px 14px 12px 20px; margin-bottom: 10px; font-size: 22px; font-weight: 700; }
 .final-from, .final-to { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .final-from { color: #a3291a; }

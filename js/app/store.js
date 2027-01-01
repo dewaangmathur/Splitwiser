@@ -30,6 +30,7 @@ function setPath(tree, path, value) {
 
 const store = {
   spaceId: '', readOnly: false, loaded: false, status: 'connecting',
+  heard: [], // places the server has told us about since our last save was sent
   server: {}, queue: [], live: { sessions: {}, payments: {} },
   onChange() {}, onStatus() {},
 
@@ -58,6 +59,7 @@ const store = {
     const source = new EventSource(this.url('live'));
     const receive = merge => e => {
       const { path, data } = JSON.parse(e.data);
+      for (const p of merge ? Object.keys(data).map(k => `${path}/${k}`) : [path]) this.heard.push(`/live${p}/`.replace(/\/+/g, '/'));
       if (merge) for (const k in data) setPath(this.server, `${path}/${k}`, data[k]);
       else if (path === '/') this.server = data || {};
       else setPath(this.server, path, data);
@@ -92,6 +94,7 @@ const store = {
     while (this.queue.length) {
       const change = this.queue[0];
       let problem = '';
+      this.heard = [];
       try {
         const body = JSON.stringify(change);
         // keepalive lets a small save finish even if the tab is being closed
@@ -105,10 +108,15 @@ const store = {
         break;
       }
       const root = { live: this.server };
-      for (const path in change) if (path.startsWith('live/')) setPath(root, path, structuredClone(change[path]));
+      for (const path in change) {
+        // If the live connection already covered this place, what it said is at least as new as our save
+        const told = this.heard.some(h => `/${path}/`.startsWith(h) || h.startsWith(`/${path}/`));
+        if (path.startsWith('live/') && !told) setPath(root, path, structuredClone(change[path]));
+      }
       this.queue.shift();
       this.persistQueue();
       if (!this.queue.length) this.setStatus('saved');
+      this.refresh();
     }
     this.flushing = false;
   },

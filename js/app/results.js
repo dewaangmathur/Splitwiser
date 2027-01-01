@@ -30,6 +30,7 @@ function resultsHTML(sessions, plan) {
       ${sessions.length === 1 && !store.readOnly ? `<a class="button" href="#/session/${esc(sessions[0].id)}/edit">Add expenses</a>` : ''}</div>`;
   }
   const counted = countedSessions(sessions, plan);
+  if (!counted.length) return noticesHTML(plan) + `<div class="card empty"><p>Results show up here once that's fixed.</p></div>`;
   return noticesHTML(plan) + `
     <div class="result-actions">
       <button data-act="download-card">Final card image</button>

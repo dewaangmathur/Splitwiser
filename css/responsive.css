@@ -16,6 +16,8 @@
   .filters { order: 3; width: 100%; }
   .session-card { padding: 18px; }
   .list-head h2 { font-size: 23px; }
+  .hero h1 { font-size: min(38px, 9.5vw); }
+  .faces { min-width: 0; overflow: hidden; flex-shrink: 1; }
   .session-foot { flex-wrap: nowrap; gap: 9px; white-space: nowrap; }
   .face { width: 31px; height: 31px; font-size: 14px; }
   .face + .face { margin-left: -7px; }
@@ -25,10 +27,10 @@
   .pick-bar button { flex: 1 1 auto; padding-inline: 10px; }
   .pick-bar span { flex-basis: 100%; }
   .tabs { gap: 22px; }
-  .payer-row { grid-template-columns: 1fr 1fr; }
+  .payer-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .payer-row .input-desc { grid-column: 1 / -1; grid-row: 3; }
   .payer-row .input-date-w { grid-column: 1 / -1; }
-  .debt-card { grid-template-columns: auto 1fr; }
+  .debt-card { grid-template-columns: auto minmax(0, 1fr); }
   .debt-card .rupee, .debt-card .input-date-w, .debt-card .input-med { grid-column: 1 / -1; grid-row: auto; }
   .compute-bar button, .add-btn { width: 100%; }
   .pay-row { gap: 11px; }
