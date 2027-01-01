@@ -248,11 +248,28 @@ function renderSession() {
   $('editPanel').hidden = route.tab !== 'edit';
   $('sessionPanel').hidden = route.tab === 'edit';
   if (route.tab === 'edit') {
+    setHTML($('tickedList'), tickedListHTML(session));
     if (nameNewSession) { nameNewSession = false; $('sessionName').select(); }
     return;
   }
   const plan = route.tab === 'history' ? null : buildPlan([session], allPayments());
   setHTML($('sessionPanel'), plan ? (route.tab === 'people' ? peopleHTML(plan) : settleHTML(plan)) : historyHTML(session.id));
+}
+
+// Payments ticked in Settle up, shown in the editor. They're already counted, so they aren't form rows.
+function tickedListHTML(session) {
+  const ticked = allPayments().filter(p => !p.undoneAt && p.sessions.includes(session.id));
+  if (!ticked.length) return '';
+  const row = p => {
+    const combined = p.sessions.length > 1;
+    const others = p.sessions.filter(id => id !== session.id).map(id => (findSession(id) || {}).name || 'deleted session');
+    return `<li class="ticked-row">
+      <span class="pay-who"><strong>${esc(p.from)}</strong> paid <strong>${esc(p.to)}</strong>
+        <small>${combined ? `Ticked in the combined settlement with ${others.map(esc).join(', ')}` : 'Ticked in Settle up'}, ${when(p.at)}</small></span>
+      <span class="pay-amt">${money(p.amt)}</span>
+      <a href="#/${combined ? `combine/${p.sessions.map(esc).join(',')}` : `session/${esc(session.id)}`}/settle">Change</a></li>`;
+  };
+  return `<h4>From Settle up</h4><ul class="pay-list">${ticked.map(row).join('')}</ul>`;
 }
 
 function noticesHTML(plan) {
@@ -369,6 +386,8 @@ document.addEventListener('change', e => {
   if (e.target.checked) picked.add(id); else picked.delete(id);
   render();
 });
+// Scrolling over a focused amount would change it, so let go of the field and just scroll
+document.addEventListener('wheel', () => { const el = document.activeElement; if (el && el.type === 'number') el.blur(); }, { passive: true, capture: true });
 document.addEventListener('submit', e => e.preventDefault());
 for (const type of ['input', 'change', 'click']) { $('sessionView').addEventListener(type, formTouched); $('restrictionsModal').addEventListener(type, formTouched); }
 window.addEventListener('hashchange', navigate);
