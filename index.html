@@ -94,6 +94,21 @@
 </fieldset>
 </main>
 
+<dialog id="linksDialog" class="modal-box" aria-labelledby="linksTitle">
+  <div class="modal-title" id="linksTitle">Links to your sessions</div>
+  <section>
+    <h3>For friends</h3>
+    <p>They can see all your sessions and results, but get no buttons to edit or tick. Share it only with people you trust.</p>
+    <button class="quiet-btn" data-act="share">Copy friends link</button>
+  </section>
+  <section>
+    <h3>Only for you</h3>
+    <p>Opens your sessions on your other phone or laptop, with full editing. Save it: it's also the only way back if this browser's data is cleared. Anyone who has it can change everything.</p>
+    <button data-act="owner">Copy my private link</button>
+  </section>
+  <div class="modal-footer"><button class="quiet-btn" data-act="close-links">Close</button></div>
+</dialog>
+
 <!-- ── Payment Restrictions Modal ── -->
 <div class="modal-overlay" id="restrictionsModal" onclick="handleModalOverlayClick(event)">
   <div class="modal-box">
@@ -121,6 +136,7 @@
 <script src="js/app/store.js"></script>
 <script src="js/app/effects.js"></script>
 <script src="js/app/results.js"></script>
+<script src="js/app/history.js"></script>
 <script src="js/app/sessions.js"></script>
 
 </body>

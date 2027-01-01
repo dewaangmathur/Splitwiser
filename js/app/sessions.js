@@ -135,7 +135,7 @@ function undoPayment(id) {
 const TABS = { edit: 'Edit', settle: 'Settle up', results: 'Results', people: 'People', history: 'History' };
 const COMBINED_TABS = { settle: TABS.settle, results: TABS.results, people: TABS.people };
 let route = { view: 'home', ids: [], tab: 'edit' };
-let showDeleted = false, picked = new Set(), logs = null, logsError = '';
+let showDeleted = false, picked = new Set();
 
 function parseRoute() {
   const [view, ids = '', tab] = location.hash.replace(/^#\//, '').split('/');
@@ -209,8 +209,7 @@ function renderHome() {
       <h1>${route.tab === 'history' ? 'History' : 'Sessions'}</h1>
       <div class="actions">
         ${store.readOnly ? '' : `<button data-act="new">New session</button>
-        <button class="quiet-btn" data-act="share">Copy view-only link</button>
-        <button class="quiet-btn" data-act="owner">Copy my private link</button>`}
+        <button class="quiet-btn" data-act="links">Links</button>`}
         <a class="text-link" href="${route.tab === 'history' ? '#/' : '#/history'}">${route.tab === 'history' ? 'Back to sessions' : 'See all history'}</a>
       </div>
     </div>
@@ -326,33 +325,11 @@ function peopleHTML(plan) {
     </section>`; }).join('')}</div>`;
 }
 
-const LOG_TEXT = { created: 'Created', edited: 'Edited', deleted: 'Deleted', restored: 'Restored', reverted: 'Went back to an earlier version of', paid: 'Payment ticked in', undone: 'Payment undone in' };
-
-async function loadLogs() {
-  logs = null; logsError = '';
-  // Wait for pending saves so the newest entries are included
-  for (let i = 0; i < 20 && store.queue.length; i++) await new Promise(r => setTimeout(r, 100));
-  try { logs = await store.readLogs(); } catch { logsError = "Couldn't load the history. Check your connection, then open this tab again."; }
-  if (route.tab === 'history') render();
-}
-
-function historyHTML(sessionId) {
-  if (logsError) return `<div class="card empty">${logsError}</div>`;
-  if (!logs) return '<div class="card empty">Loading history…</div>';
-  const shown = logs.filter(l => !sessionId || asList(l.sessions).includes(sessionId));
-  if (!shown.length) return '<div class="card empty">Nothing has happened yet.</div>';
-  return `<ol class="card log">${shown.map(l => `<li>
-    <div class="log-head"><strong>${LOG_TEXT[l.type] || esc(l.type)} ${asList(l.names).map(esc).join(' + ')}</strong><time>${when(l.at)}</time></div>
-    ${l.amt ? `<p>${esc(l.from)} to ${esc(l.to)}: ${money(l.amt)}</p>` : ''}
-    ${asList(l.removed).map(x => `<p class="log-removed">${esc(x)}</p>`).join('')}${asList(l.added).map(x => `<p class="log-added">${esc(x)}</p>`).join('')}
-    ${sessionId && l.snapshot && !store.readOnly ? `<button class="quiet-btn" data-act="revert" data-id="${esc(l.id)}">Go back to this version</button>` : ''}
-  </li>`).join('')}</ol>`;
-}
-
 // ── Links and start-up ──────────────────────────────────────────
 
 const pageUrl = query => location.origin + (location.protocol === 'file:' ? 'file://' : '') + location.pathname + query;
 async function copyLink(link, message) {
+  $('linksDialog').close();
   try { await navigator.clipboard.writeText(link); toast(message); } catch { prompt('Copy this link:', link); }
 }
 
@@ -368,8 +345,10 @@ const ACTIONS = {
   combine: () => { location.hash = `#/combine/${[...picked].join(',')}`; },
   'pick-all': () => { const ids = activeSessions().map(s => s.id); picked = new Set(picked.size === ids.length ? [] : ids); render(); },
   'toggle-deleted': () => { showDeleted = !showDeleted; render(); },
-  share: () => copyLink(pageUrl(`?view=${store.spaceId}`), 'View-only link copied. People who open it can see every session, but the page gives them no way to edit or tick.'),
-  owner: () => copyLink(pageUrl(`?owner=${store.spaceId}`), 'Private link copied. Open it on your other devices to edit from there. Anyone who has it can edit everything, so keep it to yourself.')
+  links: () => $('linksDialog').showModal(),
+  'close-links': () => $('linksDialog').close(),
+  share: () => copyLink(pageUrl(`?view=${store.spaceId}`), 'Friends link copied.'),
+  owner: () => copyLink(pageUrl(`?owner=${store.spaceId}`), 'Private link copied. Keep it somewhere safe.')
 };
 
 function openSpace() {
