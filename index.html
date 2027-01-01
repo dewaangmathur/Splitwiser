@@ -515,6 +515,7 @@
     .txn-amt { font-size: 15px; padding: 3px 9px; }
   }
 </style>
+<link rel="stylesheet" href="css/sessions.css">
 </head>
 <body>
 
@@ -531,7 +532,24 @@
     <div class="site-nav-title">FairSplit</div>
     <div class="site-nav-sub">Smart Group Expense Splitter</div>
   </div>
+  <span id="syncStatus" class="sync-status" role="status"></span>
 </nav>
+
+<div id="notice" class="notice" role="alert" hidden></div>
+
+<main id="homeView"></main>
+
+<main id="combineView" hidden></main>
+
+<main id="sessionView" hidden>
+<div class="session-head">
+  <a href="#/" class="back-link">All sessions</a>
+  <input id="sessionName" class="session-name" maxlength="100" placeholder="Session name" aria-label="Session name">
+  <textarea id="sessionDesc" class="session-desc" rows="2" maxlength="1000" placeholder="Description (optional)" aria-label="Session description"></textarea>
+</div>
+<div class="tabs" role="tablist" id="sessionTabs"></div>
+<div id="sessionPanel" hidden></div>
+<fieldset id="editPanel" class="edit-panel">
 
 <!-- Members + Trip Date -->
 <div class="card">
@@ -616,6 +634,9 @@
 
 </div>
 
+</fieldset>
+</main>
+
 <!-- ── Payment Restrictions Modal ── -->
 <div class="modal-overlay" id="restrictionsModal" onclick="handleModalOverlayClick(event)">
   <div class="modal-box">
@@ -642,6 +663,8 @@ const optionsHTML = (names, selected) => names.map(m => `<option value="${esc(m)
 const toPaise = rupees => Math.round(rupees * 100);
 
 let members = [];
+let membersText = ''; // what was typed when the members were last set
+let triedMembers = ''; // what was typed when Set Members last ran, even if it was refused
 let guardianMap = {};
 let groupCount = 0;
 let customDebtCount = 0;
@@ -703,18 +726,20 @@ function todayISO() { // local date, not UTC
 
 function setMembers() {
   const raw = document.getElementById('members').value.trim();
+  triedMembers = raw;
   if (!raw) { alert("Please enter at least one member."); return; }
   const parsed = parseMembersInput(raw);
   if (!parsed.members.length) { alert("Please enter at least one member."); return; }
   const inUse = membersInUse();
   const missing = members.filter(m => inUse.has(m) && !parsed.members.includes(m));
   if (missing.length) {
-    alert(`${missing.join(', ')} still has entries in an expense group, custom debt or already-paid item. Change those entries first, then remove the member.`);
+    alert(`${missing.join(', ')} still has entries in an expense group, custom debt, already-paid item or ticked payment. Change those entries first, then remove the member.`);
     return;
   }
   const validated = validateGuardians(parsed.members, parsed.rawGuardianMap);
   const warnings = [...parsed.warnings, ...validated.warnings];
   members = parsed.members;
+  membersText = raw;
   guardianMap = validated.guardianMap;
   // Keep restrictions between people who are still members
   restrictions = new Set([...restrictions].filter(k => k.split(KEY_SEP).every(m => members.includes(m))));
@@ -739,6 +764,7 @@ function membersInUse() {
   }
   [...readTransfers('debt', customDebtCount), ...readTransfers('ap', apCounters.global)]
     .forEach(t => { if (t.amt) { used.add(t.from); used.add(t.to); } });
+  tickedNames().forEach(n => used.add(n)); // people in payments already ticked off (js/sessions.js)
   return used;
 }
 
@@ -1028,7 +1054,8 @@ function aggregateWithGuardians(balance, guardianMap, allMembers) {
     });
     agg[person]=0;
   }
-  return { aggTransactions: settle(agg, allMembers), notes, aggBalance: agg };
+  // Someone with a guardian doesn't handle money, so payments aren't rerouted through them either
+  return { aggTransactions: settle(agg, allMembers.filter(m => !guardianMap[m])), notes, aggBalance: agg };
 }
 
 // ── Render receipt box ──────────────────────────────────────────
@@ -1096,8 +1123,8 @@ function readGroups() {
       payments.push({
         name: document.getElementById(`payerName_${i}_${j}`).value,
         amt: parseFloat(document.getElementById(`payerAmt_${i}_${j}`).value)||0,
-        desc: document.getElementById(`payerDesc_${i}_${j}`).value.trim()||"No description",
-        date: formatDate(document.getElementById(`payerDate_${i}_${j}`).value)
+        desc: document.getElementById(`payerDesc_${i}_${j}`).value.trim(),
+        date: document.getElementById(`payerDate_${i}_${j}`).value
       });
     }
     groups.push({payments,participants:getParticipants(i)});
@@ -1115,7 +1142,7 @@ function readTransfers(prefix, count) {
       from: fromEl.value, to: document.getElementById(`${prefix}To_${i}`).value,
       amt: parseFloat(document.getElementById(`${prefix}Amt_${i}`).value)||0,
       desc: document.getElementById(`${prefix}Desc_${i}`).value.trim(),
-      date: formatDate(document.getElementById(`${prefix}Date_${i}`).value)
+      date: document.getElementById(`${prefix}Date_${i}`).value
     });
   }
   return rows;
@@ -1133,6 +1160,51 @@ function findInputProblems(groups, customDebts, alreadyPaid) {
     if (r.amt && r.from===r.to) problems.push(`${label} entry ${i+1}: "From" and "To" are both ${r.from}.`);
   });
   return problems;
+}
+
+// ── Saving and loading the calculator ───────────────────────────
+
+function getSessionData() {
+  return {
+    members: membersText,
+    tripDate: document.getElementById('tripDate').value,
+    groups: readGroups(),
+    debts: readTransfers('debt', customDebtCount),
+    paid: readTransfers('ap', apCounters.global),
+    restrictions: [...restrictions].map(k => { const [from,to]=k.split(KEY_SEP); return {from,to}; })
+  };
+}
+
+function loadSessionData(data) {
+  for (const id of ['groups','customDebts','alreadyPaidList','guardianDisplay','output']) document.getElementById(id).innerHTML='';
+  document.getElementById('finalReceiptWrap').style.display='none';
+  members=[]; membersText=''; triedMembers=data.members; guardianMap={}; restrictions=new Set();
+  groupCount=0; customDebtCount=0; apCounters.global=0;
+  document.getElementById('memberCount').innerText='Members added: 0';
+  document.getElementById('members').value=data.members;
+  document.getElementById('tripDate').value=data.tripDate;
+  if (data.members) setMembers();
+  restrictions=new Set(data.restrictions.map(r=>restrictionKey(r.from,r.to)));
+  updateRestrictionBadge();
+
+  const fill=(id,values)=>{ for (const k in values) document.getElementById(id.replace('*',k)).value=values[k]; };
+  data.groups.forEach(g => {
+    addGroup();
+    const n=groupCount;
+    // Payer rows need someone selected to be built, so select everyone first
+    const boxes=[...document.querySelectorAll(`#partCheckboxes_${n} input[type=checkbox]`)];
+    boxes.forEach(cb=>cb.checked=true);
+    document.getElementById(`num_${n}`).value=Math.max(1,g.payments.length);
+    updatePayers(n);
+    g.payments.forEach((p,i)=>{
+      fill(`payer*_${n}_${i}`,{Name:p.name,Amt:p.amt,Desc:p.desc,Date:p.date});
+      document.getElementById(`payerName_${n}_${i}`).dataset.chosen='1';
+    });
+    boxes.forEach(cb=>cb.checked=g.participants.includes(cb.value));
+    updateParticipants(n);
+  });
+  data.debts.forEach(d=>{ addCustomDebt(); fill(`debt*_${customDebtCount}`,{From:d.from,To:d.to,Amt:d.amt,Desc:d.desc,Date:d.date}); });
+  data.paid.forEach(d=>{ addAlreadyPaid(); fill(`ap*_${apCounters.global}`,{From:d.from,To:d.to,Amt:d.amt,Desc:d.desc,Date:d.date}); });
 }
 
 function compute() {
@@ -1153,19 +1225,19 @@ function compute() {
   groups.forEach((g,i)=>{
     if(!g.participants.length) return;
     out+=`💡 Group #${i+1}\n`;
-    g.payments.forEach(p=>{ out+=`   ${p.name} paid ₹${p.amt.toFixed(2)} → ${p.desc}`; if(p.date) out+=` (${p.date})`; out+=`\n`; });
+    g.payments.forEach(p=>{ out+=`   ${p.name} paid ₹${p.amt.toFixed(2)} → ${p.desc||'No description'}`; if(p.date) out+=` (${formatDate(p.date)})`; out+=`\n`; });
     out+=`   Participants: ${g.participants.join(", ")}\n\n`;
   });
 
   if(allAlreadyPaid.length>0){
     out+="✅ Already Paid:\n";
-    allAlreadyPaid.forEach(ap=>{out+=`   ${ap.from} → ${ap.to}: ₹${ap.amt.toFixed(2)}`; if(ap.desc) out+=` (${ap.desc})`; if(ap.date) out+=` (${ap.date})`; out+=`\n`;});
+    allAlreadyPaid.forEach(ap=>{out+=`   ${ap.from} → ${ap.to}: ₹${ap.amt.toFixed(2)}`; if(ap.desc) out+=` (${ap.desc})`; if(ap.date) out+=` (${formatDate(ap.date)})`; out+=`\n`;});
     out+=`\n`;
   }
 
   if(customDebts.length>0){
     out+="💸 Custom Debts:\n";
-    customDebts.forEach(d=>{out+=`   ${d.from} owes ${d.to} ₹${d.amt.toFixed(2)}`; if(d.desc) out+=` → ${d.desc}`; if(d.date) out+=` (${d.date})`; out+="\n";});
+    customDebts.forEach(d=>{out+=`   ${d.from} owes ${d.to} ₹${d.amt.toFixed(2)}`; if(d.desc) out+=` → ${d.desc}`; if(d.date) out+=` (${formatDate(d.date)})`; out+="\n";});
     out+="\n";
   }
 
@@ -1318,6 +1390,9 @@ function downloadImage() {
   }).catch(()=>{document.getElementById('resultActions').style.visibility='visible';btn.innerText=orig;btn.disabled=false;alert("Image failed. Try Copy as Text instead.");});
 }
 </script>
+<script src="js/ledger.js"></script>
+<script src="js/store.js"></script>
+<script src="js/sessions.js"></script>
 
 </body>
 </html>
