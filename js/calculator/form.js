@@ -99,6 +99,7 @@ function addGroup() {
   div.innerHTML = `
     <div class="group-header-row">
       <input class="group-header" id="groupName_${groupCount}" maxlength="60" aria-label="Group name" title="Click to name this group">
+      <label class="group-date">Date <input type="date" id="groupDate_${groupCount}" value="${todayISO()}" data-was="${todayISO()}" onchange="groupDateChanged(${groupCount})"></label>
       <button onclick="deleteGroup(${groupCount})" class="delete-btn">Delete</button>
     </div>
     <div class="field-head"><span>Split equally between</span>
@@ -108,6 +109,10 @@ function addGroup() {
     <div class="field-head"><label for="num_${groupCount}">Number of payments</label>
     <input type="number" id="num_${groupCount}" value="1" min="1" class="input-num-sm" onchange="updatePayers(${groupCount})"></div>
     <div id="payers_${groupCount}"></div>
+    <div id="groupDues_${groupCount}"></div>
+    <div class="group-extras"><span>Only between two people?</span>
+      <button class="text-btn" onclick="addCustomDebt(${groupCount})">+ Unequal due</button>
+      <button class="text-btn" onclick="addAlreadyPaid(${groupCount})">+ Already paid</button></div>
   `;
   document.getElementById('groups').appendChild(div);
   renumberGroups();
@@ -124,11 +129,20 @@ function renumberGroups() {
   let visibleNum = 1;
   for (let i = 1; i <= groupCount; i++) {
     const groupDiv = document.getElementById(`group_${i}`);
-    if (groupDiv) { groupDiv.querySelector('.group-header').placeholder=`Expense Group #${visibleNum} (click to name)`; visibleNum++; }
+    if (groupDiv) { groupDiv.querySelector('.group-header').placeholder=`Expense Group #${visibleNum}`; visibleNum++; }
   }
 }
 
-function addAlreadyPaid() {
+// Everything in a group takes the group's date, except where someone picked a different one
+function groupDateChanged(groupNum) {
+  const el = document.getElementById(`groupDate_${groupNum}`);
+  document.querySelectorAll(`#payers_${groupNum} input[type=date], #groupDues_${groupNum} input[type=date]`).forEach(d => { if (d.value === el.dataset.was) d.value = el.value; });
+  el.dataset.was = el.value;
+}
+const groupDate = groupNum => document.getElementById(`groupDate_${groupNum}`).value;
+
+// groupNum is set when it's added from inside an expense group
+function addAlreadyPaid(groupNum) {
   if (members.length === 0) { alert("Add members first!"); return; }
   apCounters.global++;
   const apId = apCounters.global;
@@ -136,34 +150,34 @@ function addAlreadyPaid() {
   const div = document.createElement('div');
   div.className = 'debt-card fade-in';
   div.id = `ap_${apId}`;
-  div.innerHTML = `
+  div.innerHTML = `${groupNum ? '<h4>Already paid</h4>' : ''}
     <button onclick="deleteAlreadyPaid(${apId})" class="debt-delete" aria-label="Delete">Delete</button>
     <label>Who paid</label><select id="apFrom_${apId}">${opts}</select>
     <label>Who got it</label><select id="apTo_${apId}">${opts}</select>
     <span class="rupee"><input type="number" id="apAmt_${apId}" min="0" step="0.01" value="0" class="input-short" aria-label="Already paid amount"></span>
     <input type="text" id="apDesc_${apId}" placeholder="Description (optional)" class="input-med" aria-label="Description">
-    <input type="date" id="apDate_${apId}" value="${todayISO()}" class="input-date-w" aria-label="Payment date">
+    <input type="date" id="apDate_${apId}" value="${groupNum ? groupDate(groupNum) : todayISO()}" class="input-date-w" aria-label="Payment date">
   `;
-  document.getElementById('alreadyPaidList').appendChild(div);
+  document.getElementById(groupNum ? `groupDues_${groupNum}` : 'alreadyPaidList').appendChild(div);
 }
 
 function deleteAlreadyPaid(apId) { const el=document.getElementById(`ap_${apId}`); if(el) el.remove(); }
 
-function addCustomDebt() {
+function addCustomDebt(groupNum) {
   if (members.length === 0) { alert("Add members first!"); return; }
   customDebtCount++;
   const div = document.createElement('div');
   div.className = 'debt-card fade-in';
   div.id = `debt_${customDebtCount}`;
-  div.innerHTML = `
+  div.innerHTML = `${groupNum ? '<h4>Unequal due</h4>' : ''}
     <button onclick="deleteDebt(${customDebtCount})" class="debt-delete" aria-label="Delete">Delete</button>
     <label>Who owes</label><select id="debtFrom_${customDebtCount}">${optionsHTML(members)}</select>
     <label>Who gets it</label><select id="debtTo_${customDebtCount}">${optionsHTML(members)}</select>
     <span class="rupee"><input type="number" id="debtAmt_${customDebtCount}" min="0" step="0.01" value="0" class="input-short" aria-label="Debt amount"></span>
     <input type="text" id="debtDesc_${customDebtCount}" placeholder="Description (optional)" class="input-med" aria-label="Description">
-    <input type="date" id="debtDate_${customDebtCount}" value="${todayISO()}" class="input-date-w" aria-label="Debt date">
+    <input type="date" id="debtDate_${customDebtCount}" value="${groupNum ? groupDate(groupNum) : todayISO()}" class="input-date-w" aria-label="Debt date">
   `;
-  document.getElementById('customDebts').appendChild(div);
+  document.getElementById(groupNum ? `groupDues_${groupNum}` : 'customDebts').appendChild(div);
 }
 
 function deleteDebt(debtNum) { const el=document.getElementById(`debt_${debtNum}`); if(el) el.remove(); }
@@ -196,7 +210,7 @@ function updatePayers(groupNum) {
   }
   let html='';
   for (let i=0; i<n; i++) {
-    const prev=existingData[i]||{name:participants[0],chosen:false,amt:0,desc:'',date:todayISO()};
+    const prev=existingData[i]||{name:participants[0],chosen:false,amt:0,desc:'',date:groupDate(groupNum)};
     const others=members.filter(m=>!participants.includes(m));
     html+=`
       <div class="payer-row"><label for="payerName_${groupNum}_${i}">Payment ${i+1}</label>
@@ -225,22 +239,24 @@ function readGroups() {
         date: document.getElementById(`payerDate_${i}_${j}`).value
       });
     }
-    groups.push({name:document.getElementById(`groupName_${i}`).value.trim(),payments,participants:getParticipants(i)});
+    groups.push({name:document.getElementById(`groupName_${i}`).value.trim(),date:groupDate(i),payments,participants:getParticipants(i)});
   }
   return groups;
 }
 
 // prefix: 'debt' (custom debts) or 'ap' (already paid)
 function readTransfers(prefix, count) {
-  const rows=[];
+  const rows=[], groups=[...document.getElementById('groups').children];
   for (let i=1;i<=count;i++) {
     const fromEl=document.getElementById(`${prefix}From_${i}`);
     if(!fromEl) continue;
+    const group=groups.findIndex(g=>g.contains(fromEl)); // which expense group it was added in, if any
     rows.push({
       from: fromEl.value, to: document.getElementById(`${prefix}To_${i}`).value,
       amt: parseFloat(document.getElementById(`${prefix}Amt_${i}`).value)||0,
       desc: document.getElementById(`${prefix}Desc_${i}`).value.trim(),
-      date: document.getElementById(`${prefix}Date_${i}`).value
+      date: document.getElementById(`${prefix}Date_${i}`).value,
+      ...(group<0 ? {} : {group})
     });
   }
   return rows;
@@ -274,6 +290,8 @@ function loadSessionData(data) {
     addGroup();
     const n=groupCount;
     document.getElementById(`groupName_${n}`).value=g.name;
+    const dateEl=document.getElementById(`groupDate_${n}`);
+    dateEl.value=dateEl.dataset.was=g.date;
     // Payer rows need someone selected to be built, so select everyone first
     const boxes=[...document.querySelectorAll(`#partCheckboxes_${n} input[type=checkbox]`)];
     boxes.forEach(cb=>cb.checked=true);
@@ -286,8 +304,9 @@ function loadSessionData(data) {
     boxes.forEach(cb=>cb.checked=g.participants.includes(cb.value));
     updateParticipants(n);
   });
-  data.debts.forEach(d=>{ addCustomDebt(); fill(`debt*_${customDebtCount}`,{From:d.from,To:d.to,Amt:d.amt,Desc:d.desc,Date:d.date}); });
-  data.paid.forEach(d=>{ addAlreadyPaid(); fill(`ap*_${apCounters.global}`,{From:d.from,To:d.to,Amt:d.amt,Desc:d.desc,Date:d.date}); });
+  const cardOf=d=>d.group<data.groups.length ? d.group+1 : undefined;
+  data.debts.forEach(d=>{ addCustomDebt(cardOf(d)); fill(`debt*_${customDebtCount}`,{From:d.from,To:d.to,Amt:d.amt,Desc:d.desc,Date:d.date}); });
+  data.paid.forEach(d=>{ addAlreadyPaid(cardOf(d)); fill(`ap*_${apCounters.global}`,{From:d.from,To:d.to,Amt:d.amt,Desc:d.desc,Date:d.date}); });
 }
 
 function compute() {

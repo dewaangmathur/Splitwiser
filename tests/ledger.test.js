@@ -79,6 +79,17 @@ test('sessions saved with spaces between names keep the same people', () => {
   assert.deepEqual(app.buildPlan([full('Clark Kent', 'Bruce Wayne')], []).remaining.map(key), ['Bruce Wayne>Clark Kent:50.00']);
 });
 
+test('groups get a date, and dues added in a group stay linked to it', () => {
+  const old = app.normaliseData({ members: 'A B', groups: [{ participants: ['A'], payments: [{ name: 'A', amt: 1, date: '2027-01-03' }, { name: 'A', amt: 1, date: '2027-01-02' }, { name: 'B', amt: 1, date: '2027-01-02' }] }] });
+  assert.equal(old.groups[0].date, '2027-01-02');
+  assert.equal(app.normaliseData({ groups: [{ date: '', payments: [{ name: 'A', amt: 1, date: '2027-01-02' }] }] }).groups[0].date, '');
+  const due = { from: 'A', to: 'B', amt: 30 }, groups = [group('A', 100, ['A', 'B'])];
+  const [inside, outside] = [{ ...due, group: 0 }, due].map(d => session('a', 'A B', groups, { debts: [d] }));
+  assert.equal(inside.data.debts[0].group, 0);
+  assert.equal('group' in outside.data.debts[0], false);
+  assert.deepEqual(app.buildPlan([inside], []).remaining, app.buildPlan([outside], []).remaining); // same money either way
+});
+
 test('the log describes exactly what changed', () => {
   const a = session('a', 'A B', [group('A', 100, ['A', 'B'])]).data, b = session('a', 'A B', [group('A', 120, ['A', 'B'])]).data;
   assert.deepEqual(app.describeChange(a, b), { added: ['Group 1: A paid ₹120.00'], removed: ['Group 1: A paid ₹100.00'] });
