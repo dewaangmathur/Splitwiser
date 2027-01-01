@@ -55,6 +55,8 @@ button {
   background: var(--gold); color: var(--ink); border: 0; border-radius: 10px; padding: 10px 20px; min-height: 46px;
   font-weight: 650; cursor: pointer; transition: transform 0.15s cubic-bezier(0.3, 1.6, 0.5, 1), background 0.15s;
 }
+.button { display: inline-flex; align-items: center; background: var(--gold); color: var(--ink); border-radius: 10px; padding: 10px 20px; min-height: 46px; font-weight: 650; text-decoration: none; }
+.button:hover { background: #ffe58f; }
 button:hover { background: #ffe58f; }
 button:active { transform: scale(0.95); }
 button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
