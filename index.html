@@ -132,11 +132,9 @@
   <div class="modal-box">
     <div class="modal-title">Payment Restrictions</div>
     <div class="modal-subtitle">
-      Check a cell to <strong>block</strong> that payment path.<br>
-      Row = who pays &nbsp;|&nbsp; Column = who receives.<br>
-      Blocked paths are rerouted through intermediaries automatically.
+      Tick a box to stop the person on the left paying the person at the top. The money goes through someone else instead.
     </div>
-    <div class="restriction-note hidden" id="restrictionNote"></div>
+    <div class="restriction-note hidden" id="restrictionNote" role="status"></div>
     <div id="restrictionMatrixWrap" class="matrix-scroll-wrap"></div>
     <div class="modal-footer">
       <button class="btn-modal-cancel" onclick="closeRestrictionsModal()">Cancel</button>

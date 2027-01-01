@@ -8,7 +8,7 @@ const path = require('path');
 const script = ['utils', 'settlement']
   .map(f => fs.readFileSync(path.join(__dirname, '..', 'js/core', `${f}.js`), 'utf8')).join('\n');
 const app = new Function(`${script}
-  return { parseMembersInput, validateGuardians, computeBalances, settle, aggregateWithGuardians, todayISO,
+  return { parseMembersInput, validateGuardians, computeBalances, settle, aggregateWithGuardians, todayISO, findUnblockable, settleWith,
            block: pairs => { restrictions = new Set(pairs.map(([a,b]) => restrictionKey(a,b))); } };`)();
 
 const pay = (name, amt) => ({ name, amt });
@@ -119,5 +119,37 @@ test('random groups: books balance, everyone settles, blocks are respected', () 
     assert.equal(sum(agg.aggBalance), 0);
     for (const k in map) assert.equal(agg.aggBalance[k] || 0, 0);
     checkSettles(agg.aggBalance, agg.aggTransactions);
+  }
+});
+
+test('only payments that leave no other way are unblockable', () => {
+  const b = { A: -100, B: 100, C: 0 }, list = (blocked, m = {}) => [...app.findUnblockable(blocked, b, m, ['A', 'B', 'C']).keys].sort();
+  assert.deepEqual(list([]), []); // A can go through C, or straight to B
+  assert.deepEqual(list([{ from: 'A', to: 'B' }]), ['A C', 'C B']); // C is now the only way
+  assert.deepEqual(list([], { C: ['B'] }), ['A B']); // C has a guardian, so doesn't pass money on
+  assert.deepEqual([...app.findUnblockable([], { A: -100, B: 100 }, {}, ['A', 'B']).keys], ['A B']);
+  assert.equal(app.findUnblockable([], {}, {}, ['A', 'B']).keys.size, 0); // nobody owes anything
+  const stuck = app.findUnblockable([{ from: 'A', to: 'B' }, { from: 'A', to: 'C' }], b, {}, ['A', 'B', 'C']);
+  assert.ok(stuck.stuck && stuck.keys.size === 4);
+});
+
+test('random groups: ticking every box on offer never leaves a payment without a route', () => {
+  for (let run = 0; run < 400; run++) {
+    const all = Array.from({ length: 2 + rnd(4) }, (_, i) => 'P' + i);
+    const b = app.computeBalances([{ payments: [pay(all[rnd(all.length)], rnd(9999)), pay(all[rnd(all.length)], rnd(9999))], participants: all }]);
+    const map = rnd(2) ? { P0: ['P1'] } : {}, blocked = [];
+    const pairs = all.flatMap(from => all.filter(to => to !== from).map(to => ({ from, to })));
+    const bad = list => app.settleWith(list, b, all).some(t => t.blocked) ||
+      (map.P0 && app.settleWith(list, app.aggregateWithGuardians(b, map, all).aggBalance, all.filter(p => p !== 'P0')).some(t => t.blocked));
+    while (true) {
+      const { stuck, keys } = app.findUnblockable(blocked, b, map, all);
+      assert.equal(stuck, false);
+      const open = pairs.filter(p => !blocked.includes(p));
+      for (const p of open) assert.equal(keys.has(`${p.from} ${p.to}`), !!bad([...blocked, p])); // greyed out exactly when impossible
+      const free = open.filter(p => !keys.has(`${p.from} ${p.to}`));
+      if (!free.length) break;
+      blocked.push(free[rnd(free.length)]);
+    }
+    assert.ok(!bad(blocked));
   }
 });
