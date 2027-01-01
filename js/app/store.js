@@ -8,6 +8,7 @@
 
 const DB_URL = 'https://splitwiser-bfa89-default-rtdb.firebaseio.com';
 
+// Keys saved in the browser keep the app's first name, "fairsplit". Renaming them would lose everyone's sessions.
 const local = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode: keep going without it */ } },

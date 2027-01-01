@@ -1,4 +1,4 @@
-# FairSplit
+# Splitwiserrr
 
 Split group expenses, settle up with a short list of payments, and tick payments off as they happen.
 

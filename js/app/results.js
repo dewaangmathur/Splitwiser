@@ -58,7 +58,7 @@ function finalCardHTML(sessions, plan) {
       <strong>${plan.remaining.length ? `${shortMoney(plan.left)} left` : 'All settled'}</strong></header>
     ${plan.remaining.length ? `<p class="about">${plan.remaining.length === 1 ? 'Once this is paid' : 'Once these are paid'}, everyone is settled.</p><ul>${plan.remaining.map(t => row(t, false)).join('')}</ul>` : `<p class="final-none">${plan.paid.length ? 'Everyone has paid.' : 'Nobody owes anything.'}</p>`}
     ${plan.paid.length ? `<h3>Already settled</h3><ul>${plan.paid.map(t => row(t, true)).join('')}</ul>` : ''}
-    <footer>Made with FairSplit</footer></div>`;
+    <footer>Made with Splitwiserrr</footer></div>`;
 }
 
 // A table where each row really adds up, left to right. Columns that are all zero are left out.
