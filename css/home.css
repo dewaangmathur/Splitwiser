@@ -1,0 +1,56 @@
+/* Home: the money map for everyone, then the sessions */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 400px); align-items: center; gap: 36px; padding: 6px 0 40px; }
+.hero:not(:has(.hero-map)) { grid-template-columns: minmax(0, 1fr); }
+.hero h1 { font-size: clamp(38px, 6.4vw, 68px); font-weight: 750; line-height: 1.04; text-wrap: balance; overflow-wrap: anywhere; }
+.hero p { color: var(--muted); font-size: 19px; margin: 16px 0 24px; max-width: 46ch; }
+.hero-map .money-map { position: static; }
+
+.list-head { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 14px; }
+.list-head h2 { font-size: 27px; font-weight: 700; font-stretch: 125%; letter-spacing: -0.01em; margin: 0; }
+.list-head .actions { margin-left: auto; gap: 2px; }
+.filters { display: flex; gap: 6px; }
+.filters button { background: none; color: var(--muted); font-weight: 550; min-height: 40px; padding: 4px 14px; border-radius: 99px; }
+.filters button:hover { background: var(--raised); }
+.filters button[aria-pressed="true"] { background: var(--raised); color: var(--text); }
+
+.session-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 16px; margin-bottom: 22px; }
+.session-card { position: relative; display: flex; gap: 18px; background: var(--panel); border-radius: 18px; padding: 22px; transition: background 0.15s, box-shadow 0.15s; }
+.session-card:hover { box-shadow: inset 0 0 0 2px var(--field-line); }
+.session-card.picked { box-shadow: inset 0 0 0 3px var(--coin); }
+.session-main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.session-card p { margin: 0; }
+.session-title { font-size: 23px; margin: 0; }
+.session-title label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.session-link { color: inherit; text-decoration: none; }
+.session-link::after, .session-title label::after { content: ''; position: absolute; inset: 0; border-radius: 18px; } /* the whole card is clickable */
+.session-link:focus-visible { outline: none; }
+.session-link:focus-visible::after { outline: 3px solid var(--mark); outline-offset: 2px; }
+.session-note { color: var(--muted); }
+.session-card .session-money { margin: 6px 0 18px; color: var(--muted); }
+.chip { font-weight: 650; }
+.chip.due { color: var(--due); }
+.chip.done { color: var(--link); }
+.chip.warn { color: var(--owes); }
+.session-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-top: auto; }
+.session-foot .delete-btn { position: relative; z-index: 1; margin: -6px -12px -6px auto; }
+.session-meta { color: var(--muted); font-size: 15px; }
+.faces { display: flex; }
+.face { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-weight: 700; color: var(--ink); border: 2px solid var(--panel); }
+.face + .face { margin-left: -9px; }
+.tint-0 { background: var(--aqua); } .tint-1 { background: var(--gold); } .tint-2 { background: var(--coral); } .tint-3 { background: #a8e6b8; }
+.face.more { background: var(--raised); color: var(--text); font-size: 13px; }
+
+@property --part { syntax: '<number>'; inherits: true; initial-value: 0; }
+.coin {
+  width: 58px; height: 58px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; font-size: 23px; font-weight: 700; color: var(--due);
+  background: conic-gradient(var(--coin) calc(var(--part) * 360deg), var(--line) 0);
+}
+.arriving .coin { animation: fill 0.9s ease-out; }
+@keyframes fill { from { --part: 0; } }
+.coin span { width: 46px; height: 46px; border-radius: 50%; background: var(--panel); display: grid; place-items: center; }
+.coin[style$=":1"] span { background: var(--gold); color: var(--ink); }
+
+.pick-bar { position: sticky; bottom: 14px; z-index: 5; display: flex; align-items: center; gap: 10px; background: var(--raised); border-radius: 14px; padding: 12px 12px 12px 20px; margin-bottom: 20px; box-shadow: 0 10px 30px rgba(4, 30, 34, 0.3); }
+.pick-bar span { flex: 1; font-weight: 600; }
+.deleted-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 10px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.deleted-row .session-meta { display: block; }

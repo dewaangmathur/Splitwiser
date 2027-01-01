@@ -5,15 +5,15 @@
 .money-map svg { display: block; width: 100%; max-width: 480px; margin: 0 auto; overflow: visible; }
 .map-line { fill: none; stroke: var(--line); stroke-width: 2; }
 .map-link.done .map-line { stroke-dasharray: 3 6; }
-#mapArrow path { fill: var(--gold); }
+#mapArrow path { fill: var(--coin); }
 #mapArrowDone path { fill: var(--line); }
-.map-coins { fill: none; stroke: var(--gold); stroke-linecap: round; stroke-dasharray: 0 26; animation: pay 1.1s linear infinite; }
+.map-coins { fill: none; stroke: var(--coin); stroke-linecap: round; stroke-dasharray: 0 26; animation: pay 1.1s linear infinite; }
 @keyframes pay { to { stroke-dashoffset: -26; } }
 .map-person circle { fill: var(--raised); stroke: var(--line); stroke-width: 3; transition: fill 0.3s; }
-.map-person.owes circle { stroke: var(--coral); }
-.map-person.gets circle { stroke: var(--aqua); }
-.map-person.both circle { stroke: var(--gold); }
-.map-person.settled circle { fill: var(--aqua); stroke: var(--aqua); }
+.map-person.owes circle { stroke: var(--owes); }
+.map-person.gets circle { stroke: var(--gets-line); }
+.map-person.both circle { stroke: var(--coin); }
+.map-person.settled circle { fill: var(--aqua); stroke: var(--gets-line); }
 .map-person.settled .map-initial { fill: var(--ink); }
 .map-person text { text-anchor: middle; fill: var(--text); }
 .map-initial { font-size: 21px; font-weight: 700; }
@@ -27,19 +27,19 @@
 .progress-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; color: var(--muted); font-variant-numeric: tabular-nums; }
 .progress-head strong { font-size: 27px; font-weight: 700; color: var(--text); }
 .progress { height: 8px; border-radius: 8px; background: var(--petrol); overflow: hidden; margin: 14px 0 16px; }
-.progress span { display: block; height: 100%; border-radius: 8px; background: var(--gold); }
+.progress span { display: block; height: 100%; border-radius: 8px; background: var(--coin); }
 .settle-card h3 { margin: 22px 0 8px; }
 .pay-list, .person-list, .log { list-style: none; padding: 0; margin: 0; }
 .pay-row { display: flex; align-items: center; gap: 14px; padding: 13px 0; border-top: 1px solid var(--line); }
 .pay-who { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; font-size: 18px; }
 .pay-who small { display: block; color: var(--muted); font-size: 15px; }
-.pay-who .blocked-text { color: var(--coral); }
+.pay-who .blocked-text { color: var(--owes); }
 .pay-amt { font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pay-amt.rupee { width: 138px; }
 .tick { width: 46px; padding: 0; border-radius: 50%; flex-shrink: 0; background: none; box-shadow: inset 0 0 0 2px var(--field-line); display: grid; place-items: center; }
 .tick svg { width: 26px; fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.2s; }
-.tick:hover:enabled { background: var(--raised); box-shadow: inset 0 0 0 2px var(--gold); }
-.tick:hover:enabled svg { stroke: var(--gold); stroke-dashoffset: 0; }
+.tick:hover:enabled { background: var(--raised); box-shadow: inset 0 0 0 2px var(--mark); }
+.tick:hover:enabled svg { stroke: var(--mark); stroke-dashoffset: 0; }
 .paid .tick, .paid .tick:hover:enabled { background: var(--gold); box-shadow: none; opacity: 1; }
 .paid .tick svg, .paid .tick:hover:enabled svg { stroke: var(--ink); stroke-dashoffset: 0; }
 .paid .pay-who, .paid .pay-amt { color: var(--muted); }

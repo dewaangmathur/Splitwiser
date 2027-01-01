@@ -1,5 +1,7 @@
 /* Smaller screens and reduced motion. Loaded last so it wins. */
 @media (max-width: 760px) {
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .hero-map { max-width: 340px; width: 100%; margin: 0 auto; }
   .settle-layout:has(.money-map) { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .money-map { position: static; }
   .money-map svg { max-width: 380px; }
@@ -8,12 +10,19 @@
   body { padding-inline: 14px; }
   .site-nav { padding: 14px 0 20px; }
   .card { padding: 20px 18px; }
-  .page-head .actions > button:first-child { width: 100%; }
-  .session-card { flex-wrap: wrap; gap: 8px 12px; padding: 16px; }
-  .session-link { flex-basis: 50%; }
-  .session-card .chip { margin-left: 64px; flex: 1; }
-  .session-card:has(> input) .chip { margin-left: 96px; }
-  .session-card .quiet-btn { min-height: 38px; padding: 4px 12px; }
+  .hero { padding-bottom: 26px; }
+  .hero .actions > * { flex: 1 1 auto; justify-content: center; }
+  .list-head { gap: 4px 12px; }
+  .filters { order: 3; width: 100%; }
+  .session-card { padding: 18px; }
+  .list-head h2 { font-size: 23px; }
+  .session-foot { flex-wrap: nowrap; gap: 9px; white-space: nowrap; }
+  .face + .face { margin-left: -15px; }
+  .edited-word { display: none; }
+  .list-head .text-btn { padding: 8px 7px; }
+  .pick-bar { flex-wrap: wrap; gap: 8px; padding: 12px; }
+  .pick-bar button { flex: 1 1 auto; padding-inline: 10px; }
+  .pick-bar span { flex-basis: 100%; }
   .tabs { gap: 22px; }
   .payer-row { grid-template-columns: 1fr 1fr; }
   .payer-row .input-desc { grid-column: 1 / -1; grid-row: 3; }
