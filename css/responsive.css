@@ -53,7 +53,7 @@
   .final-card ul { padding: 12px 10px 4px; }
   .sheet .final-card .about { padding: 10px 14px 0; }
   .final-card h3, .final-card footer { padding-inline: 14px; }
-  .final-pay { font-size: 18px; gap: 4px 8px; padding: 10px 10px 10px 12px; }
+  .final-pay { font-size: 17px; gap: 4px 6px; padding: 10px; }
   .final-pay.done { font-size: 16px; }
   .final-arrow { width: 20px; }
   .final-amt { min-width: 0; padding: 3px 9px; }
@@ -61,7 +61,7 @@
   .sheet th, .sheet td { padding-left: 8px; }
   /* The answer stays in view while the other columns scroll */
   .sheet td:last-child { position: sticky; right: 0; background: #fff; white-space: normal; min-width: 58px; line-height: 1.25; }
-  .sheet tbody th { white-space: normal; overflow-wrap: anywhere; min-width: 62px; }
+  .sheet tbody th { white-space: normal; overflow-wrap: break-word; max-width: 130px; }
   .sheet th { padding-left: 0; }
   .expense, .money-list { padding: 12px; }
   .tabs { gap: 18px; }

@@ -4,11 +4,19 @@
 const asList = v => Array.isArray(v) ? v.filter(x => x != null) : Object.values(v || {});
 
 // Firebase drops empty lists and empty objects, so fill the gaps when reading
+// Sessions saved before names could have spaces separated them with spaces or commas.
+// Put commas between those, so "Ram Aman" stays two people.
+function namesWithCommas(text) {
+  return [...text.matchAll(/([^\s,{}]+)(?:\s*\{([^{}]*)\})?/g)]
+    .map(([, name, inner]) => { const g = (inner || '').split(/[\s,]+/).filter(Boolean); return g.length ? `${name}{${g.join(', ')}}` : name; }).join(', ');
+}
+
 function normaliseData(d) {
   d = d || {};
   const transfer = t => ({ from: t.from || '', to: t.to || '', amt: +t.amt || 0, desc: t.desc || '', date: t.date || '' });
   return {
-    members: d.members || '',
+    names: 'commas', // how `members` is written; missing in older sessions
+    members: d.names === 'commas' ? d.members || '' : namesWithCommas(d.members || ''),
     tripDate: d.tripDate || '',
     groups: asList(d.groups).map(g => ({
       name: g.name || '',
