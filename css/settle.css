@@ -33,6 +33,8 @@
 .pay-row { display: flex; align-items: center; gap: 14px; padding: 13px 0; border-top: 1px solid var(--line); }
 .pay-who { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; font-size: 18px; }
 .pay-who small { display: block; color: var(--muted); font-size: 15px; }
+.note-btn { background: none; color: var(--link); min-height: 30px; padding: 0 6px; font-size: 15px; font-weight: 550; text-decoration: underline; text-underline-offset: 3px; }
+.note-btn:hover { background: var(--raised); }
 .pay-who .blocked-text { color: var(--owes); }
 .pay-amt { font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pay-amt.rupee { width: 138px; }

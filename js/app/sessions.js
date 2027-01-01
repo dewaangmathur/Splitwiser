@@ -132,6 +132,12 @@ function undoPayment(id) {
   store.write(withLog({ [`live/payments/${id}/undoneAt`]: Date.now() }, 'undone', p.sessions.map(findSession).filter(Boolean), { from: p.from, to: p.to, amt: p.amt }));
 }
 
+function notePayment(id) {
+  const p = allPayments().find(x => x.id === id), note = prompt(`Note for ${p.from} paying ${p.to} ${money(p.amt)} (for example UPI or cash):`, p.note || '');
+  if (note === null || note.trim() === (p.note || '')) return;
+  store.write(withLog({ [`live/payments/${id}/note`]: note.trim().slice(0, 200) || null }, 'noted', p.sessions.map(findSession).filter(Boolean), { from: p.from, to: p.to, amt: p.amt, added: [`Note: ${note.trim().slice(0, 200) || 'none'}`] }));
+}
+
 // ── Screens ─────────────────────────────────────────────────────
 
 const TABS = { results: 'Results', settle: 'Settle up', edit: 'Edit', people: 'People', history: 'History' }; // in the order shown
@@ -225,7 +231,7 @@ function tickedListHTML(session) {
     const combined = p.sessions.length > 1;
     const others = p.sessions.filter(id => id !== session.id).map(id => (findSession(id) || {}).name || 'deleted session');
     return `<li class="ticked-row">
-      <span class="pay-who"><strong>${esc(p.from)}</strong> paid <strong>${esc(p.to)}</strong>
+      <span class="pay-who"><strong>${esc(p.from)}</strong> paid <strong>${esc(p.to)}</strong>${p.note ? `<small>${esc(p.note)}</small>` : ''}
         <small>${combined ? `Ticked in the combined settlement with ${others.map(esc).join(', ')}` : 'Ticked in Settle up'}, ${when(p.at)}</small></span>
       <span class="pay-amt">${money(p.amt)}</span>
       <a href="#/${combined ? `combine/${p.sessions.map(esc).join(',')}` : `session/${esc(session.id)}`}/settle">Change</a></li>`;
@@ -252,7 +258,7 @@ function settleHTML(plan) {
       <button class="tick" ${canTick ? '' : 'disabled'} data-act="${done ? 'undo' : 'tick'}" ${done ? `data-id="${esc(t.id)}"` : ''} aria-pressed="${done}"
         aria-label="${done ? 'Undo' : 'Mark as paid'}: ${esc(t.from)} to ${esc(t.to)}, ${money(t.amt)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
       <span class="pay-who"><strong>${esc(t.from)}</strong> ${done ? 'paid' : 'pays'} <strong>${esc(t.to)}</strong>
-        ${done ? `<small>${when(t.at)}</small>` : ''}${t.blocked ? `<small class="blocked-text">You blocked this payment, but no allowed route exists.</small>` : ''}</span>
+        ${done ? `${t.note ? `<small>${esc(t.note)}</small>` : ''}<small>${when(t.at)}${canTick ? ` <button class="note-btn" data-act="note" data-id="${esc(t.id)}">${t.note ? 'Edit note' : 'Add note'}</button>` : ''}</small>` : ''}${t.blocked ? `<small class="blocked-text">You blocked this payment, but no allowed route exists.</small>` : ''}</span>
       ${done || !canTick ? `<span class="pay-amt">${money(t.amt)}</span>` : `<label class="pay-amt rupee"><input type="number" min="0.01" max="${t.amt}" step="0.01" value="${t.amt.toFixed(2)}" aria-label="Amount paid"></label>`}
     </li>`;
   return noticesHTML(plan) + `
@@ -301,6 +307,7 @@ const ACTIONS = {
   restore: b => setDeleted(b.dataset.id, false),
   tick: b => tickPayment(b.closest('.pay-row')),
   undo: b => undoPayment(b.dataset.id),
+  note: b => notePayment(b.dataset.id),
   revert: b => restoreVersion(logs.find(l => l.id === b.dataset.id)),
   theme: toggleTheme,
   filter: b => { filter = b.dataset.id; render(); },

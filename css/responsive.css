@@ -33,6 +33,7 @@
   .debt-card { grid-template-columns: auto minmax(0, 1fr); }
   .debt-card .rupee, .debt-card .input-date-w, .debt-card .input-med { grid-column: 1 / -1; grid-row: auto; }
   .compute-bar button, .add-btn { width: 100%; }
+  input.group-header:not([type=checkbox]) { font-size: 19px; }
   .pay-row { gap: 11px; }
   .pay-amt.rupee { width: 118px; }
 }
