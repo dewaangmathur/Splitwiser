@@ -1,4 +1,4 @@
-// The money map and the animations around it. Everything here is decoration on top of js/sessions.js:
+// The money map and the animations around it. Everything here is decoration on top of sessions.js:
 // if motion is turned off on the device, the same information shows without moving.
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

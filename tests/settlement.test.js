@@ -1,12 +1,12 @@
 // Run with: node --test
-// Loads the real script out of index.html and tests its settlement maths.
+// Tests the settlement maths (js/core/settlement.js).
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const script = ['utils', 'settlement']
+  .map(f => fs.readFileSync(path.join(__dirname, '..', 'js/core', `${f}.js`), 'utf8')).join('\n');
 const app = new Function(`${script}
   return { parseMembersInput, validateGuardians, computeBalances, settle, aggregateWithGuardians, todayISO,
            block: pairs => { restrictions = new Set(pairs.map(([a,b]) => restrictionKey(a,b))); } };`)();

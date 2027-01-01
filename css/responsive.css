@@ -1,0 +1,29 @@
+/* Smaller screens and reduced motion. Loaded last so it wins. */
+@media (max-width: 760px) {
+  .settle-layout:has(.money-map) { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .money-map { position: static; }
+  .money-map svg { max-width: 380px; }
+}
+@media (max-width: 600px) {
+  body { padding-inline: 14px; }
+  .site-nav { padding: 14px 0 20px; }
+  .card { padding: 20px 18px; }
+  .page-head .actions > button:first-child { width: 100%; }
+  .session-card { flex-wrap: wrap; gap: 8px 12px; padding: 16px; }
+  .session-link { flex-basis: 50%; }
+  .session-card .chip { margin-left: 64px; flex: 1; }
+  .session-card:has(> input) .chip { margin-left: 96px; }
+  .session-card .quiet-btn { min-height: 38px; padding: 4px 12px; }
+  .tabs { gap: 22px; }
+  .payer-row { grid-template-columns: 1fr 1fr; }
+  .payer-row .input-desc { grid-column: 1 / -1; grid-row: 3; }
+  .payer-row .input-date-w { grid-column: 1 / -1; }
+  .debt-card { grid-template-columns: auto 1fr; }
+  .debt-card .rupee, .debt-card .input-date-w, .debt-card .input-med { grid-column: 1 / -1; grid-row: auto; }
+  .compute-bar button, .add-btn { width: 100%; }
+  .pay-row { gap: 11px; }
+  .pay-amt.rupee { width: 118px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

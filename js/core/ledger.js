@@ -1,5 +1,5 @@
 // Pure functions: turn saved sessions and ticked payments into "who pays whom".
-// Uses the settlement maths in index.html. Nothing here touches the page or the network.
+// Uses the settlement maths in settlement.js. Nothing here touches the page or the network.
 
 const asList = v => Array.isArray(v) ? v.filter(x => x != null) : Object.values(v || {});
 

@@ -15,7 +15,7 @@ const findSession = id => allSessions().find(s => s.id === id);
 const allPayments = () => Object.entries(store.live.payments)
   .map(([id, p]) => ({ ...p, id, sessions: asList(p.sessions) })).sort((a, b) => a.at - b.at);
 
-// Names that ticked payments depend on in the open session (used by setMembers in index.html)
+// Names that ticked payments depend on in the open session (used by setMembers in calculator/form.js)
 function tickedNames() {
   if (!openId) return [];
   return allPayments().filter(p => !p.undoneAt && p.sessions.includes(openId)).flatMap(p => [p.from, p.to])

@@ -1,14 +1,13 @@
 // Run with: node --test
-// Tests ticking payments off and combining sessions (js/ledger.js).
+// Tests ticking payments off and combining sessions (js/core/ledger.js).
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 
-const root = path.join(__dirname, '..');
-const inline = fs.readFileSync(path.join(root, 'index.html'), 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
-const ledger = fs.readFileSync(path.join(root, 'js/ledger.js'), 'utf8');
-const app = new Function(`${inline}\n${ledger}\nreturn { normaliseData, buildPlan, sessionBalance, describeChange };`)();
+const script = ['utils', 'settlement', 'ledger']
+  .map(f => fs.readFileSync(path.join(__dirname, '..', 'js/core', `${f}.js`), 'utf8')).join('\n');
+const app = new Function(`${script}\nreturn { normaliseData, buildPlan, sessionBalance, describeChange };`)();
 
 let seed = 7;
 const rnd = n => { seed = (seed * 48271) % 2147483647; return seed % n; };
