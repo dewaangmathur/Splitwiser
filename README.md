@@ -14,6 +14,7 @@ js/calculator/         The form for one session
   restrictions.js        Payment Restrictions window
 js/app/                Everything around the calculator
   store.js               Firebase: live sync, offline queue, logs
+  history.js             History screen
   results.js             Results page, copy as text, image download
   effects.js             Money map and animations
   sessions.js            Session list, autosave, Settle up, People, History

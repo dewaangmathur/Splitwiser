@@ -36,6 +36,9 @@
   .sheet th, .sheet td { padding-left: 8px; font-size: 15.5px; }
   .sheet th { padding-left: 0; }
   .tabs { gap: 18px; }
+  .log-entry { padding: 14px; }
+  .changes li { grid-template-columns: 74px minmax(0, 1fr); }
+  .change-value { grid-column: 2; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
