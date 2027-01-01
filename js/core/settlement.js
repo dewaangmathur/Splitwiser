@@ -67,8 +67,9 @@ function findInputProblems(groups, customDebts, alreadyPaid) {
     if (!g.participants.length && g.payments.some(p=>p.amt)) problems.push(`${g.name||`Expense Group #${i+1}`}: has a payment but no participants selected.`);
   });
   for (const [label, rows] of [['Custom debt',customDebts],['Already paid',alreadyPaid]]) rows.forEach((r,i) => {
-    if (r.amt<0) problems.push(`${label} entry ${i+1}: amount can't be negative.`);
-    if (r.amt && r.from===r.to) problems.push(`${label} entry ${i+1}: "From" and "To" are both ${r.from}.`);
+    const where = groups[r.group] ? `${groups[r.group].name||`Expense Group #${r.group+1}`}: ${label.toLowerCase()} entry` : `${label} entry ${i+1}`;
+    if (r.amt<0) problems.push(`${where}: amount can't be negative.`);
+    if (r.amt && r.from===r.to) problems.push(`${where}: "From" and "To" are both ${r.from}.`);
   });
   return problems;
 }

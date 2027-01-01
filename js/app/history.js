@@ -21,7 +21,7 @@ function dayName(time) {
 
 // "Group 1: Ram paid ₹500.00 for Cab" becomes what it's about and its value
 function splitLine(line) {
-  const m = line.match(/^(.*?) (₹.*)$/) || line.match(/^(.* split between) (.*)$/) || line.match(/^(Members|Trip date|Name|Description): (.*)$/);
+  const m = line.match(/^(.*?) (₹.*)$/) || line.match(/^(.* split between) (.*)$/) || line.match(/^(Members|.* date|Name|Description): (.*)$/);
   return m ? { label: m[1], value: m[2] } : { label: line, value: '' };
 }
 

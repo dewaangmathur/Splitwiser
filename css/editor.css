@@ -9,7 +9,7 @@
 .guardian-info, .guardian-warning { border-radius: 10px; padding: 10px 14px; margin: 10px 0; background: var(--raised); }
 .guardian-warning { color: var(--owes); }
 .group-header-row, .results-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-input.group-header:not([type=checkbox]) { flex: 1; font-size: 21px; font-weight: 650; font-stretch: 125%; letter-spacing: -0.01em; background: none; border-color: transparent; padding-left: 0; text-overflow: ellipsis; }
+input.group-header:not([type=checkbox]) { flex: 1; font-size: 21px; font-weight: 650; font-stretch: 125%; letter-spacing: -0.01em; background: none; border-color: transparent; border-bottom: 1px dashed var(--field-line); border-radius: 0; padding-left: 0; text-overflow: ellipsis; }
 input.group-header:not([type=checkbox]):hover { border-bottom-color: var(--field-line); border-radius: 0; }
 input.group-header:not([type=checkbox]):focus { border-color: transparent; border-bottom-color: var(--mark); box-shadow: none; border-radius: 0; }
 input.group-header::placeholder { color: var(--text); }
@@ -29,6 +29,11 @@ input.group-header::placeholder { color: var(--text); }
 @keyframes open { from { opacity: 0; transform: scaleY(0.85); } }
 .add-btn { margin: 0 0 30px; }
 .debt-card { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px 12px; border-top: 1px solid var(--line); padding: 46px 0 18px; }
+.group-date { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.group-date input { min-height: 40px !important; padding-block: 5px !important; }
+.group-extras { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 16px; color: var(--muted); font-size: 15.5px; }
+.debt-card h4 { position: absolute; top: 12px; left: 0; margin: 0; font-size: 17px; }
+[id^=groupDues_]:not(:empty) { margin-top: 20px; }
 .debt-card label { color: var(--muted); }
 .debt-card .rupee, .debt-card .input-date-w { grid-column: span 2; }
 .debt-card .input-med { grid-column: 1 / -1; grid-row: 3; }
