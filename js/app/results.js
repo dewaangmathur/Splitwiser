@@ -10,6 +10,10 @@ const netOf = p => paise(p.gets.reduce((a, t) => a + t.amt, 0) - p.pays.reduce((
 const countedSessions = (sessions, plan) => sessions.filter(s => !plan.problems.some(p => p.session.id === s.id));
 
 function resultsHTML(sessions, plan) {
+  if (!plan.problems.length && !plan.total && !plan.people.some(p => p.pays.length || p.gets.length || p.paid.length)) {
+    return `<div class="card empty"><p>No expenses yet. Add who's in and what was paid, and the results show up here.</p>
+      ${sessions.length === 1 && !store.readOnly ? `<a class="button" href="#/session/${esc(sessions[0].id)}/edit">Add expenses</a>` : ''}</div>`;
+  }
   return noticesHTML(plan) + `
     <div class="result-actions">
       <button data-act="download-result">Download as Image</button>

@@ -1,12 +1,12 @@
 /* Editor */
 .inline-form input { flex: 1 1 260px; }
 .syntax-hint { margin: 12px 0 0; }
-.syntax-hint summary { cursor: pointer; color: var(--aqua); }
+.syntax-hint summary { cursor: pointer; color: var(--link); }
 #memberCount { margin-top: 14px; color: var(--muted); }
 .participantCount { display: none; }
 .trip-date-row, .field-head { display: flex; align-items: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
 .guardian-info, .guardian-warning { border-radius: 10px; padding: 10px 14px; margin: 10px 0; background: var(--raised); }
-.guardian-warning { color: var(--coral); }
+.guardian-warning { color: var(--owes); }
 .group-header-row, .results-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .group-header { margin: 0; }
 .participants-checkboxes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
@@ -49,7 +49,7 @@
 .restriction-matrix th, .restriction-matrix td:first-child { font-weight: 600; background: var(--raised); }
 .restriction-matrix td:first-child { text-align: left; }
 .restriction-matrix input { vertical-align: middle; }
-.restriction-note.stuck { color: var(--coral); }
+.restriction-note.stuck { color: var(--owes); }
 .restriction-matrix input:disabled { cursor: not-allowed; border-color: var(--line); background: repeating-linear-gradient(135deg, var(--line) 0 2px, transparent 2px 6px); }
 .restriction-matrix input:checked { background-color: var(--coral); border-color: var(--coral); }
 .cell-self { color: var(--muted); }

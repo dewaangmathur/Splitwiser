@@ -4,7 +4,7 @@ Split group expenses, settle up with a short list of payments, and tick payments
 
 ```
 index.html             The page. Open it, or deploy the repo root as a static site (no build step)
-css/                   base, sessions, editor, settle, results, responsive (loaded in that order)
+css/                   base, home, sessions, editor, settle, results, responsive (loaded in that order)
 js/core/               The maths. Never touches the page
   utils.js               Escaping, paise, dates
   settlement.js          Balances, guardians, blocked payments, who pays whom
@@ -17,7 +17,9 @@ js/app/                Everything around the calculator
   history.js             History screen
   results.js             Results page, copy as text, image download
   effects.js             Money map and animations
-  sessions.js            Session list, autosave, Settle up, People, History
+  home.js                Home screen: overview, session cards, combining
+  sessions.js            Autosave, Settle up, People, moving between screens
+  theme.js               Light and dark themes (loaded first)
 assets/                Images the page uses
 cli/split.py           Command-line version
 archive/               Old files nothing uses any more

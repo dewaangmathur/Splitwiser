@@ -3,7 +3,6 @@
 const $ = id => document.getElementById(id);
 const money = n => `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const when = t => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
-const people = n => `${n} ${n === 1 ? 'person' : 'people'}`;
 
 // ── Reading what's saved ────────────────────────────────────────
 
@@ -34,7 +33,7 @@ function createSession() {
   const session = { name, description: '', createdAt: now, updatedAt: now, rev: randomId(8) };
   store.write(withLog({ [`live/sessions/${id}`]: session }, 'created', [{ id, name }]));
   nameNewSession = true;
-  location.hash = `#/session/${id}`;
+  location.hash = `#/session/${id}/edit`;
 }
 
 function setDeleted(id, deleted) {
@@ -110,7 +109,7 @@ function restoreVersion(log) {
     [`${path}/name`]: snapshot.name, [`${path}/description`]: snapshot.description, [`${path}/data`]: data,
     [`${path}/updatedAt`]: now, [`${path}/rev`]: randomId(8)
   }, 'reverted', [session], { ...describeChange(session.data, data), snapshot }));
-  location.hash = `#/session/${openId}`;
+  location.hash = `#/session/${openId}/edit`;
 }
 
 // ── Ticking payments off ────────────────────────────────────────
@@ -132,15 +131,14 @@ function undoPayment(id) {
 
 // ── Screens ─────────────────────────────────────────────────────
 
-const TABS = { edit: 'Edit', settle: 'Settle up', results: 'Results', people: 'People', history: 'History' };
-const COMBINED_TABS = { settle: TABS.settle, results: TABS.results, people: TABS.people };
+const TABS = { results: 'Results', settle: 'Settle up', edit: 'Edit', people: 'People', history: 'History' }; // in the order shown
+const COMBINED_TABS = { results: TABS.results, settle: TABS.settle, people: TABS.people };
 let route = { view: 'home', ids: [], tab: 'edit' };
-let showDeleted = false, picked = new Set();
 
 function parseRoute() {
   const [view, ids = '', tab] = location.hash.replace(/^#\//, '').split('/');
-  if (view === 'session') return { view, ids: [ids], tab: TABS[tab] ? tab : store.readOnly ? 'settle' : 'edit' };
-  if (view === 'combine') return { view, ids: ids.split(',').filter(Boolean), tab: COMBINED_TABS[tab] ? tab : 'settle' };
+  if (view === 'session') return { view, ids: [ids], tab: TABS[tab] ? tab : 'results' };
+  if (view === 'combine') return { view, ids: ids.split(',').filter(Boolean), tab: COMBINED_TABS[tab] ? tab : 'results' };
   return { view: 'home', ids: [], tab: view === 'history' ? 'history' : 'sessions' };
 }
 const viewedSessions = () => route.ids.map(findSession).filter(s => s && !s.deletedAt);
@@ -161,6 +159,7 @@ function render() {
   $('combineView').hidden = route.view !== 'combine';
   $('sessionView').hidden = route.view !== 'session';
   // Empty the screens that aren't showing, so copy and download can only find the visible results
+  if (route.view !== 'home') homeSeen = false;
   if (route.view !== 'combine') setHTML($('combineView'), '');
   if (route.view !== 'session') setHTML($('sessionPanel'), '');
   if (!store.loaded && !Object.keys(store.live.sessions).length) {
@@ -177,52 +176,6 @@ function setHTML(el, html) { if (shownHTML.get(el) !== html) { shownHTML.set(el,
 
 const tabsHTML = (tabs, current, base) => Object.entries(tabs).map(([id, label]) =>
   `<a role="tab" aria-selected="${id === current}" class="tab ${id === current ? 'active' : ''}" href="${esc(base)}/${id}">${label}</a>`).join('');
-
-// The coin fills with gold as a session gets paid
-function sessionStatus(session) {
-  const plan = buildPlan([session], allPayments()), paid = plan.paid.reduce((a, p) => a + p.amt, 0);
-  const coin = part => `<span class="coin" style="--part:${part}" aria-hidden="true"><span>₹</span></span>`;
-  const chip = (text, kind = '') => `<span class="chip ${kind}">${text}</span>`;
-  if (plan.problems.length) return { coin: coin(0), chip: chip('Needs fixing', 'warn') };
-  if (plan.notCounted.length) return { coin: coin(0), chip: chip('In a combined settlement') };
-  if (!plan.total && !plan.remaining.length && !plan.paid.length) return { coin: coin(0), chip: chip('No expenses yet') };
-  return plan.remaining.length ? { coin: coin(paid / (paid + plan.left)), chip: chip(`${money(plan.left)} left`, 'due') } : { coin: coin(1), chip: chip('All settled', 'done') };
-}
-
-function renderHome() {
-  const sessions = activeSessions(), deleted = allSessions().filter(s => s.deletedAt);
-  picked = new Set([...picked].filter(id => sessions.some(s => s.id === id)));
-  const list = sessions.map(s => { const status = sessionStatus(s); return `
-    <div class="card session-card">
-      ${sessions.length > 1 ? `<input type="checkbox" data-pick="${esc(s.id)}" ${picked.has(s.id) ? 'checked' : ''} aria-label="Select ${esc(s.name)} to combine">` : ''}
-      ${status.coin}
-      <a class="session-link" href="#/session/${esc(s.id)}">
-        <strong class="session-title">${esc(s.name)}</strong>
-        ${s.description ? `<span class="session-note">${esc(s.description)}</span>` : ''}
-        <span class="session-meta">${people(parsePeople(s.data).members.length)}, ${money(sessionTotal(s.data))} spent. Edited ${when(s.updatedAt)}</span>
-      </a>
-      ${status.chip}
-      ${store.readOnly ? '' : `<button class="quiet-btn" data-act="delete" data-id="${esc(s.id)}" aria-label="Delete ${esc(s.name)}">Delete</button>`}
-    </div>`; }).join('');
-  setHTML($('homeView'), `
-    <div class="page-head">
-      <h1>${route.tab === 'history' ? 'History' : 'Sessions'}</h1>
-      <div class="actions">
-        ${store.readOnly ? '' : `<button data-act="new">New session</button>
-        <button class="quiet-btn" data-act="links">Links</button>`}
-        <a class="text-link" href="${route.tab === 'history' ? '#/' : '#/history'}">${route.tab === 'history' ? 'Back to sessions' : 'See all history'}</a>
-      </div>
-    </div>
-    ${route.tab === 'history' ? historyHTML() : `
-      ${list ? `<div class="session-list">${list}</div>` : `<div class="card empty">${store.readOnly ? 'Nothing has been shared here yet.' : 'Start a session for a trip, a flat or a night out. Everything you enter is saved as you type.'}</div>`}
-      ${sessions.length > 1 ? `<div class="combine-bar">
-        <button data-act="combine" ${picked.size < 2 ? 'disabled' : ''}>Combine ${picked.size > 1 ? `${picked.size} sessions` : 'sessions'}</button>
-        <button class="quiet-btn" data-act="pick-all">${picked.size === sessions.length ? 'Clear selection' : 'Select all'}</button>
-        <span>Tick two or more sessions to settle them together.</span></div>` : ''}
-      ${deleted.length && !store.readOnly ? `<button class="quiet-btn" data-act="toggle-deleted">${showDeleted ? 'Hide' : 'Show'} deleted (${deleted.length})</button>` : ''}
-      ${showDeleted ? deleted.map(s => `<div class="card session-card deleted"><span class="session-link"><strong class="session-title">${esc(s.name)}</strong><span class="session-meta">Deleted ${when(s.deletedAt)}</span></span>
-        <button class="quiet-btn" data-act="restore" data-id="${esc(s.id)}">Restore</button></div>`).join('') : ''}`}`);
-}
 
 function renderCombine() {
   const sessions = viewedSessions();
@@ -342,7 +295,11 @@ const ACTIONS = {
   tick: b => tickPayment(b.closest('.pay-row')),
   undo: b => undoPayment(b.dataset.id),
   revert: b => restoreVersion(logs.find(l => l.id === b.dataset.id)),
-  combine: () => { location.hash = `#/combine/${[...picked].join(',')}`; },
+  theme: toggleTheme,
+  filter: b => { filter = b.dataset.id; render(); },
+  pick: () => { picking = true; render(); },
+  'stop-picking': () => { picking = false; picked.clear(); render(); },
+  combine: () => { picking = false; location.hash = `#/combine/${[...picked].join(',')}`; },
   'pick-all': () => { const ids = activeSessions().map(s => s.id); picked = new Set(picked.size === ids.length ? [] : ids); render(); },
   'toggle-deleted': () => { showDeleted = !showDeleted; render(); },
   links: () => $('linksDialog').showModal(),
