@@ -1,0 +1,53 @@
+/* Settle up */
+.settle-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+.settle-layout:has(.money-map) { grid-template-columns: minmax(300px, 5fr) minmax(0, 6fr); }
+.money-map { position: sticky; top: 10px; }
+.money-map svg { display: block; width: 100%; max-width: 480px; margin: 0 auto; overflow: visible; }
+.map-line { fill: none; stroke: var(--line); stroke-width: 2; }
+.map-link.done .map-line { stroke-dasharray: 3 6; }
+#mapArrow path { fill: var(--gold); }
+#mapArrowDone path { fill: var(--line); }
+.map-coins { fill: none; stroke: var(--gold); stroke-linecap: round; stroke-dasharray: 0 26; animation: pay 1.1s linear infinite; }
+@keyframes pay { to { stroke-dashoffset: -26; } }
+.map-person circle { fill: var(--raised); stroke: var(--line); stroke-width: 3; transition: fill 0.3s; }
+.map-person.owes circle { stroke: var(--coral); }
+.map-person.gets circle { stroke: var(--aqua); }
+.map-person.both circle { stroke: var(--gold); }
+.map-person.settled circle { fill: var(--aqua); stroke: var(--aqua); }
+.map-person.settled .map-initial { fill: var(--ink); }
+.map-person text { text-anchor: middle; fill: var(--text); }
+.map-initial { font-size: 21px; font-weight: 700; }
+.map-name { font-size: 16px; font-weight: 550; paint-order: stroke; stroke: var(--petrol); stroke-width: 5px; }
+.map-person { transform-box: fill-box; transform-origin: center; }
+.caught { animation: caught 0.5s cubic-bezier(0.3, 1.8, 0.5, 1); }
+@keyframes caught { 40% { transform: scale(1.28); } }
+.flying-coin circle { fill: var(--gold); stroke: #fff3c4; stroke-width: 2; }
+.flying-coin text { text-anchor: middle; font-weight: 700; font-size: 17px; fill: var(--ink); }
+
+.progress-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+.progress-head strong { font-size: 27px; font-weight: 700; color: var(--text); }
+.progress { height: 8px; border-radius: 8px; background: var(--petrol); overflow: hidden; margin: 14px 0 16px; }
+.progress span { display: block; height: 100%; border-radius: 8px; background: var(--gold); }
+.settle-card h3 { margin: 22px 0 8px; }
+.pay-list, .person-list, .log { list-style: none; padding: 0; margin: 0; }
+.pay-row { display: flex; align-items: center; gap: 14px; padding: 13px 0; border-top: 1px solid var(--line); }
+.pay-who { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; font-size: 18px; }
+.pay-who small { display: block; color: var(--muted); font-size: 15px; }
+.pay-who .blocked-text { color: var(--coral); }
+.pay-amt { font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pay-amt.rupee { width: 138px; }
+.tick { width: 46px; padding: 0; border-radius: 50%; flex-shrink: 0; background: none; box-shadow: inset 0 0 0 2px var(--field-line); display: grid; place-items: center; }
+.tick svg { width: 26px; fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.2s; }
+.tick:hover:enabled { background: var(--raised); box-shadow: inset 0 0 0 2px var(--gold); }
+.tick:hover:enabled svg { stroke: var(--gold); stroke-dashoffset: 0; }
+.paid .tick, .paid .tick:hover:enabled { background: var(--gold); box-shadow: none; opacity: 1; }
+.paid .tick svg, .paid .tick:hover:enabled svg { stroke: var(--ink); stroke-dashoffset: 0; }
+.paid .pay-who, .paid .pay-amt { color: var(--muted); }
+.just-paid { animation: glow 1.4s ease-out; }
+.just-paid .tick { animation: pop 0.45s cubic-bezier(0.3, 1.8, 0.5, 1); }
+.just-paid .tick svg { animation: draw 0.35s 0.12s ease-out backwards; }
+@keyframes glow { from { background: rgba(255, 217, 92, 0.28); } }
+@keyframes pop { from { transform: scale(0.5); } }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+.coin-shower { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 2000; perspective: 700px; }
+.coin-shower span { position: absolute; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: var(--ink); font-weight: 700; box-shadow: inset 0 0 0 2px #fff3c4; }

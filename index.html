@@ -3,583 +3,99 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" type="image/gif" href="favicon2.png">
-<title>💰 FairSplit</title>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
-<style>
-  body {
-    font-family: 'Poppins', sans-serif;
-    background: linear-gradient(135deg,#dbeafe,#f0f4f8);
-    color: #111;
-    padding: 15px;
-    transition: 0.3s;
-  }
-  h2 {
-    color: #2563eb;
-    text-align: center;
-    margin-bottom: 25px;
-    font-size: 28px;
-    text-shadow: 1px 1px 4px rgba(0,0,0,0.2);
-  }
-  input, select, button, textarea {
-    margin: 5px 0;
-    padding: 10px;
-    border-radius: 12px;
-    border: 1px solid #ccc;
-    font-size: 16px;
-    transition: 0.3s;
-  }
-  input:focus, select:focus, textarea:focus {
-    outline: none;
-    border-color: #2563eb;
-    box-shadow: 0 0 10px rgba(37,99,235,0.3);
-  }
-  input[type="date"] { color: #333; padding: 9px 10px; }
-  button {
-    background: linear-gradient(90deg,#2563eb,#1e40af);
-    color: white;
-    border: none;
-    cursor: pointer;
-    transition: 0.3s;
-    padding: 12px 25px;
-    font-weight: 600;
-    border-radius: 12px;
-  }
-  button:hover {
-    background: linear-gradient(90deg,#1e40af,#2563eb);
-    transform: scale(1.05);
-    box-shadow: 0 6px 15px rgba(0,0,0,0.15);
-  }
-  .card {
-    background: white;
-    padding: 25px;
-    border-radius: 20px;
-    box-shadow: 0 8px 25px rgba(0,0,0,0.1);
-    margin-bottom: 20px;
-    transition: 0.3s;
-  }
-  .card:hover {
-    box-shadow: 0 12px 30px rgba(0,0,0,0.15);
-    transform: translateY(-3px);
-  }
-  pre {
-    background: #e0e7ff;
-    padding: 15px;
-    border-radius: 15px;
-    font-size: 15px;
-    overflow-x: auto;
-    white-space: pre-wrap;
-  }
-  .group-header {
-    font-weight: 700;
-    color: #1e3a8a;
-    margin-bottom: 10px;
-    font-size: 18px;
-  }
-  .fade-in { opacity: 0; transform: translateY(20px); animation: fadeInUp 0.5s forwards; }
-  @keyframes fadeInUp { to { opacity: 1; transform: translateY(0); } }
-  #memberCount, .participantCount {
-    font-weight: 600;
-    color: #1d4ed8;
-    margin-top: 5px;
-    font-size: 15px;
-  }
-  .participants-checkboxes label {
-    margin-right: 10px;
-    display: inline-block;
-    margin-bottom: 5px;
-  }
-  .delete-btn { background: #ef4444; padding: 8px 15px; font-size: 14px; }
-  .delete-btn:hover { background: #dc2626; }
-  .debt-card {
-    background: #fef3c7;
-    padding: 15px;
-    border-radius: 12px;
-    margin: 10px 0;
-    position: relative;
-  }
-  .debt-delete {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    background: #ef4444;
-    padding: 5px 10px;
-    font-size: 12px;
-  }
-  .trip-date-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 12px;
-    flex-wrap: wrap;
-  }
-  .trip-date-row label { font-size: 14px; font-weight: 600; color: #374151; }
-  .select-all-btn {
-    background: linear-gradient(90deg,#0891b2,#0e7490);
-    padding: 7px 14px;
-    font-size: 13px;
-    margin-bottom: 6px;
-  }
-  .select-all-btn:hover { background: linear-gradient(90deg,#0e7490,#0891b2); }
-
-  .guardian-info {
-    background: #ede9fe;
-    border: 1px solid #c4b5fd;
-    border-radius: 8px;
-    padding: 8px 12px;
-    margin: 8px 0;
-    font-size: 13px;
-    color: #5b21b6;
-  }
-  .guardian-warning {
-    background: #fef9c3;
-    border: 1px solid #fde047;
-    border-radius: 8px;
-    padding: 8px 12px;
-    margin: 8px 0;
-    font-size: 13px;
-    color: #854d0e;
-  }
-  .syntax-hint {
-    font-size: 12px;
-    color: #6b7280;
-    margin-top: 4px;
-    line-height: 1.6;
-  }
-
-  .result-section { margin-bottom: 10px; }
-  .result-section-title {
-    font-weight: 700;
-    font-size: 15px;
-    margin: 12px 0 4px 0;
-    color: #1e3a8a;
-  }
-
-  /* ── Receipt-style Final Transactions Box ── */
-  #finalReceiptWrap {
-    margin-top: 18px;
-    display: none;
-  }
-
-  .receipt-card {
-    border: 2.5px solid #b45309;
-    border-radius: 18px;
-    overflow: hidden;
-    box-shadow: 0 6px 24px rgba(180,83,9,0.18), 0 2px 8px rgba(0,0,0,0.10);
-    background: #fffbf0;
-    font-family: 'Poppins', sans-serif;
-  }
-
-  /* Torn-edge top strip */
-  .receipt-banner {
-    background: linear-gradient(90deg, #b45309, #d97706, #ca8a04);
-    padding: 14px 22px 12px 22px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    position: relative;
-  }
-  .receipt-banner::after {
-    content: '';
-    display: block;
-    position: absolute;
-    bottom: -8px;
-    left: 0; right: 0;
-    height: 16px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='16'%3E%3Cpath d='M0 0 Q7.5 16 15 0 Q22.5 16 30 0' fill='%23fffbf0'/%3E%3C/svg%3E") repeat-x bottom;
-    background-size: 30px 16px;
-    z-index: 2;
-  }
-  .receipt-banner-icon {
-    font-size: 28px;
-    line-height: 1;
-    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
-  }
-  .receipt-banner-title {
-    color: #fff;
-    font-size: 20px;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    text-shadow: 0 1px 4px rgba(0,0,0,0.25);
-    line-height: 1.15;
-  }
-  .receipt-banner-sub {
-    color: #fef3c7;
-    font-size: 12px;
-    font-weight: 400;
-    letter-spacing: 0.3px;
-  }
-
-  .receipt-body {
-    padding: 24px 22px 20px 22px;
-    margin-top: 4px;
-  }
-
-  /* Dashed divider */
-  .receipt-divider {
-    border: none;
-    border-top: 2px dashed #d97706;
-    margin: 14px 0;
-    opacity: 0.5;
-  }
-
-  /* Each transaction row */
-  /* Column header labels */
-  .receipt-col-labels {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 0 16px;
-    margin-bottom: 6px;
-  }
-  .col-label-from {
-    font-size: 10.5px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 1.2px;
-    color: #92400e;
-    min-width: 70px;
-    opacity: 0.75;
-  }
-  .col-label-spacer { flex-shrink: 0; width: 18px; }
-  .col-label-to {
-    font-size: 10.5px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 1.2px;
-    color: #14532d;
-    flex: 1;
-    opacity: 0.75;
-  }
-  .col-label-amt {
-    font-size: 10.5px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 1.2px;
-    color: #b45309;
-    opacity: 0.75;
-    white-space: nowrap;
-  }
-
-  .txn-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: #fff;
-    border: 1.5px solid #fde68a;
-    border-radius: 12px;
-    padding: 12px 16px;
-    margin-bottom: 10px;
-    box-shadow: 0 2px 6px rgba(180,83,9,0.06);
-    transition: box-shadow 0.2s, transform 0.2s;
-  }
-  .txn-row:hover {
-    box-shadow: 0 4px 14px rgba(180,83,9,0.13);
-    transform: translateY(-1px);
-  }
-  .txn-from {
-    font-weight: 700;
-    font-size: 15px;
-    color: #92400e;
-    min-width: 70px;
-  }
-  .txn-arrow {
-    font-size: 18px;
-    color: #d97706;
-    flex-shrink: 0;
-  }
-  .txn-to {
-    font-weight: 700;
-    font-size: 15px;
-    color: #14532d;
-    flex: 1;
-  }
-  .txn-amt {
-    font-size: 18px;
-    font-weight: 700;
-    color: #b45309;
-    background: #fef9c3;
-    border: 1.5px solid #fde68a;
-    border-radius: 8px;
-    padding: 4px 12px;
-    letter-spacing: 0.3px;
-    white-space: nowrap;
-  }
-
-  .receipt-settled {
-    text-align: center;
-    font-size: 22px;
-    font-weight: 700;
-    color: #16a34a;
-    padding: 18px 0 8px 0;
-    letter-spacing: 0.5px;
-  }
-
-  .receipt-footer {
-    text-align: center;
-    font-size: 11.5px;
-    color: #92400e;
-    opacity: 0.65;
-    padding-bottom: 6px;
-    letter-spacing: 0.5px;
-  }
-
-  .hidden { display: none; }
-  .group-header-row { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
-  .receipt-settled-sm { font-size: 17px; }
-  .matrix-scroll-wrap { overflow-x: auto; }
-
-  /* ── Extracted from inline styles ── */
-  .site-nav {
-    background: white;
-    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
-    padding: 12px 24px;
-    margin: -15px -15px 25px -15px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  .site-nav-logo { width:40px; height:40px; flex-shrink:0; }
-  .site-nav-title { font-family:'Poppins',sans-serif; font-weight:700; font-size:20px; color:#2563eb; line-height:1.1; }
-  .site-nav-sub  { font-family:'Poppins',sans-serif; font-size:11px; color:#6b7280; line-height:1.1; }
-  .results-header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px; }
-  .results-header h3 { margin:0; }
-  .result-actions { display:flex; gap:10px; flex-wrap:wrap; }
-  .btn-copy     { background:linear-gradient(90deg,#059669,#047857); padding:9px 18px; font-size:14px; }
-  .btn-copy:hover { background:linear-gradient(90deg,#047857,#059669); }
-  .btn-download { background:linear-gradient(90deg,#7c3aed,#6d28d9); padding:9px 18px; font-size:14px; }
-  .btn-download:hover { background:linear-gradient(90deg,#6d28d9,#7c3aed); }
-  .section-hint { color:#555; font-size:14px; margin-top:0; }
-  .input-full   { width:95%; }
-  .input-short  { width:100px; }
-  .input-med    { width:170px; }
-  .input-date-w { width:155px; }
-  .input-desc   { width:160px; }
-  .input-num-sm { width:50px; }
-  /* Aggregated section inside receipt */
-  .agg-label {
-    font-size: 12px;
-    font-weight: 600;
-    color: #7c3aed;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    margin: 16px 0 8px 0;
-  }
-  .agg-txn-row {
-    border-color: #ddd6fe;
-  }
-  .agg-txn-row .txn-from { color: #4c1d95; }
-  .agg-txn-row .txn-arrow { color: #7c3aed; }
-  .agg-txn-row .txn-to { color: #14532d; }
-  .agg-txn-row .txn-amt { background: #f5f3ff; border-color: #ddd6fe; color: #5b21b6; }
-
-  /* ── Payment Restrictions Modal ── */
-  .modal-overlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.45);
-    z-index: 1000;
-    align-items: center;
-    justify-content: center;
-    padding: 15px;
-  }
-  .modal-overlay.active { display: flex; }
-  .modal-box {
-    background: white;
-    border-radius: 20px;
-    padding: 28px;
-    width: 100%;
-    max-width: 520px;
-    max-height: 85vh;
-    overflow-y: auto;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
-    animation: fadeInUp 0.25s ease;
-  }
-  .modal-title {
-    font-size: 20px;
-    font-weight: 700;
-    color: #1e3a8a;
-    margin-bottom: 6px;
-  }
-  .modal-subtitle {
-    font-size: 13px;
-    color: #6b7280;
-    margin-bottom: 18px;
-    line-height: 1.5;
-  }
-  .restriction-matrix {
-    width: 100%;
-    border-collapse: collapse;
-    margin-bottom: 16px;
-    font-size: 13px;
-  }
-  .restriction-matrix th {
-    background: #eff6ff;
-    color: #1e40af;
-    font-weight: 700;
-    padding: 8px 10px;
-    text-align: center;
-    border: 1px solid #bfdbfe;
-  }
-  .restriction-matrix td {
-    padding: 7px 10px;
-    border: 1px solid #e5e7eb;
-    text-align: center;
-  }
-  .restriction-matrix tr:hover td { background: #f9fafb; }
-  .restriction-matrix td:first-child {
-    font-weight: 600;
-    color: #374151;
-    text-align: left;
-    background: #f8fafc;
-  }
-  .restriction-matrix input[type=checkbox] {
-    width: 18px;
-    height: 18px;
-    margin: 0;
-    cursor: pointer;
-    accent-color: #ef4444;
-  }
-  .cell-self {
-    background: #f3f4f6;
-    color: #9ca3af;
-    font-size: 18px;
-  }
-  .modal-footer {
-    display: flex;
-    gap: 10px;
-    justify-content: flex-end;
-    margin-top: 16px;
-    flex-wrap: wrap;
-  }
-  .btn-modal-cancel {
-    background: #e5e7eb;
-    color: #374151;
-    padding: 10px 20px;
-    font-size: 14px;
-  }
-  .btn-modal-cancel:hover { background: #d1d5db; transform: none; box-shadow: none; }
-  .btn-modal-save {
-    background: linear-gradient(90deg,#dc2626,#b91c1c);
-    padding: 10px 20px;
-    font-size: 14px;
-  }
-  .btn-modal-save:hover { background: linear-gradient(90deg,#b91c1c,#dc2626); }
-  .btn-restrictions {
-    background: linear-gradient(90deg,#dc2626,#b91c1c);
-    padding: 12px 20px;
-    font-size: 15px;
-  }
-  .btn-restrictions:hover { background: linear-gradient(90deg,#b91c1c,#dc2626); }
-  .restriction-badge {
-    display: inline-block;
-    background: #fef2f2;
-    border: 1px solid #fca5a5;
-    color: #dc2626;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 600;
-    padding: 2px 10px;
-    margin-left: 8px;
-    vertical-align: middle;
-  }
-  .restriction-note {
-    background: #fef2f2;
-    border: 1px solid #fca5a5;
-    border-radius: 10px;
-    padding: 10px 14px;
-    font-size: 12px;
-    color: #991b1b;
-    margin-bottom: 14px;
-    line-height: 1.6;
-  }
-  @media (max-width: 600px) {
-    body { padding: 10px; }
-    input, select, button, textarea { width: 100%; font-size: 16px; box-sizing: border-box; }
-    button { padding: 14px; font-size: 16px; width: 100%; }
-    .card { padding: 20px; }
-    .participants-checkboxes label { display: block; margin-right: 0; }
-    .group-header { font-size: 20px; }
-    pre { font-size: 14px; }
-    .trip-date-row { flex-direction: column; align-items: flex-start; }
-    .receipt-banner-title { font-size: 17px; }
-    .txn-from, .txn-to { font-size: 13px; min-width: 55px; }
-    .txn-amt { font-size: 15px; padding: 3px 9px; }
-  }
-</style>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<meta name="theme-color" content="#0c3237">
+<title>FairSplit</title>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/sessions.css">
+<link rel="stylesheet" href="css/editor.css">
+<link rel="stylesheet" href="css/settle.css">
+<link rel="stylesheet" href="css/responsive.css">
 </head>
 <body>
 
 <nav class="site-nav">
   <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 502.614 502.614" class="site-nav-logo" xml:space="preserve">
-    <defs><style>.svg-c1{fill:#7EE1E6}.svg-c2{fill:#FFE079}.svg-c3{fill:#51565F}</style></defs>
+    <defs><style>.svg-c1{fill:#7EE1E6}.svg-c2{fill:#FFE079}.svg-c3{fill:#d3eeec}</style></defs>
     <g transform="translate(1 3)">
       <path class="svg-c1" d="M387.267,427.507c14.507,0,25.6,11.093,25.6,25.6c0,14.507-11.093,25.6-25.6,25.6c-14.507,0-25.6-11.093-25.6-25.6c0-8.533,4.267-16.213,10.24-20.48C376.174,429.214,381.294,427.507,387.267,427.507z M28.867,171.507c14.507,0,25.6,11.093,25.6,25.6s-11.093,25.6-25.6,25.6s-25.6-11.093-25.6-25.6S14.36,171.507,28.867,171.507z M472.6,171.507c14.507,0,25.6,11.093,25.6,25.6s-11.093,25.6-25.6,25.6c-14.507,0-25.6-11.093-25.6-25.6S458.094,171.507,472.6,171.507z M250.734,17.907c14.507,0,25.6,11.093,25.6,25.6s-11.093,25.6-25.6,25.6c-14.507,0-25.6-11.093-25.6-25.6S236.227,17.907,250.734,17.907z M129.56,432.627c5.973,4.267,10.24,11.947,10.24,20.48c0,14.507-11.093,25.6-25.6,25.6s-25.6-11.093-25.6-25.6c0-14.507,11.093-25.6,25.6-25.6C120.174,427.507,125.293,429.214,129.56,432.627z"/>
       <path class="svg-c2" d="M250.734,154.44c61.44,0,110.933,49.493,110.933,110.933s-49.493,110.933-110.933,110.933S139.8,326.814,139.8,265.373S189.294,154.44,250.734,154.44"/>
     </g>
     <path class="svg-c3" d="M388.267,485.973c-16.213,0-29.867-13.653-29.867-29.867c0-8.533,3.413-15.36,8.533-20.48l-39.253-46.933c-0.853-0.853-0.853-1.707-0.853-2.56c0-0.853,0.853-2.56,1.707-3.413c1.707-1.707,4.267-0.853,5.973,0.853l39.253,46.933c4.267-2.56,9.387-3.413,14.507-3.413c16.213,0,29.867,13.653,29.867,29.867S404.48,485.973,388.267,485.973z M375.467,439.04c-5.12,4.267-8.533,10.24-8.533,17.067c0,11.947,9.387,21.333,21.333,21.333c11.947,0,21.333-9.387,21.333-21.333c0-11.947-9.387-21.333-21.333-21.333C383.147,434.773,378.88,436.48,375.467,439.04L375.467,439.04z M115.2,485.973c-16.213,0-29.867-13.653-29.867-29.867c0-16.213,13.653-29.867,29.867-29.867c5.12,0,10.24,1.707,14.507,3.413l39.253-46.933c1.707-1.707,4.267-1.707,5.973-0.853c0.853,0.853,1.707,1.707,1.707,3.413c0,0.853,0,1.707-0.853,2.56l-39.253,46.933c5.12,5.12,8.533,12.8,8.533,20.48C145.067,472.32,131.414,485.973,115.2,485.973z M115.2,434.773c-11.947,0-21.333,9.387-21.333,21.333c0,11.947,9.387,21.333,21.333,21.333s21.333-9.387,21.333-21.333C136.534,444.16,127.147,434.773,115.2,434.773z M251.734,383.573c-63.147,0-115.2-52.053-115.2-115.2s52.053-115.2,115.2-115.2s115.2,52.053,115.2,115.2S314.88,383.573,251.734,383.573z M251.734,161.707c-58.88,0-106.667,47.787-106.667,106.667S192.854,375.04,251.734,375.04S358.4,327.253,358.4,268.373S310.614,161.707,251.734,161.707z M251.734,332.373c-2.56,0-4.267-1.707-4.267-4.267v-4.267c-14.507-1.707-25.6-14.507-25.6-29.867c0-2.56,1.707-4.267,4.267-4.267s4.267,1.707,4.267,4.267c0,11.947,9.387,21.333,21.333,21.333s21.333-9.387,21.333-21.333s-9.387-21.333-21.333-21.333c-16.213,0-29.867-13.653-29.867-29.867c0-15.36,11.093-27.307,25.6-29.867v-4.267c0-2.56,1.707-4.267,4.267-4.267S256,206.08,256,208.64v4.267c14.507,1.707,25.6,14.507,25.6,29.867c0,2.56-1.707,4.267-4.267,4.267s-4.267-1.707-4.267-4.267c0-11.947-9.387-21.333-21.333-21.333s-21.333,9.387-21.333,21.333c0,11.947,9.387,21.333,21.333,21.333c16.213,0,29.867,13.653,29.867,29.867c0,15.36-11.093,27.307-25.6,29.867v4.267C256,330.667,254.294,332.373,251.734,332.373z M388.267,236.8c-1.707,0-3.413-0.853-4.267-2.56c0-0.853,0-0.853,0-1.707c0-1.707,0.853-3.413,2.56-4.267l57.173-22.187c0-1.707-0.853-4.267-0.853-5.973c0-16.213,13.653-29.867,29.867-29.867c16.213,0,29.867,13.653,29.867,29.867s-13.653,29.867-29.867,29.867c-11.093,0-21.333-6.827-26.453-16.213l-57.173,22.187C389.12,236.8,389.12,236.8,388.267,236.8z M453.12,207.787c2.56,8.533,11.093,13.653,20.48,13.653c11.947,0,21.333-9.387,21.333-21.333s-9.387-21.333-21.333-21.333s-21.333,9.387-21.333,21.333C452.267,202.667,452.267,205.227,453.12,207.787z M115.2,236.8c-0.853,0-0.853,0-1.707,0L56.32,214.613C51.2,224,40.96,230.827,29.867,230.827C13.653,230.827,0,217.173,0,200.96s13.653-29.867,29.867-29.867s29.867,13.653,29.867,29.867c0,1.707,0,4.267-0.853,5.973l57.173,22.187c1.707,0.853,2.56,2.56,2.56,4.267c0,0.853,0,0.853,0,1.707C118.614,235.947,116.907,236.8,115.2,236.8z M29.867,178.773c-11.947,0-21.333,9.387-21.333,21.333s9.387,21.333,21.333,21.333c9.387,0,17.067-5.973,20.48-13.653c0.853-2.56,0.853-4.267,0.853-6.827C51.2,188.16,41.814,178.773,29.867,178.773z M251.734,127.573c-2.56,0-4.267-1.707-4.267-4.267V76.373c-14.507-1.707-25.6-14.507-25.6-29.867c0-16.213,13.653-29.867,29.867-29.867S281.6,30.293,281.6,46.507c0,15.36-11.093,27.307-25.6,29.867v46.933C256,125.867,254.294,127.573,251.734,127.573z M251.734,25.173c-11.947,0-21.333,9.387-21.333,21.333s9.387,21.333,21.333,21.333s21.333-9.387,21.333-21.333S263.68,25.173,251.734,25.173z"/>
+    <circle cx="251.734" cy="268.373" r="98" fill="#FFE079"/>
+    <text x="251.734" y="322" text-anchor="middle" font-size="150" font-weight="700" fill="#0a2a2e">₹</text>
   </svg>
-  <div>
-    <div class="site-nav-title">FairSplit</div>
-    <div class="site-nav-sub">Smart Group Expense Splitter</div>
-  </div>
+  <a href="#/" class="site-nav-title">FairSplit</a>
+  <span id="syncStatus" class="sync-status" role="status"></span>
 </nav>
+
+<div id="notice" class="notice" role="alert" hidden></div>
+
+<main id="homeView"></main>
+
+<main id="combineView" hidden></main>
+
+<main id="sessionView" hidden>
+<div class="session-head">
+  <a href="#/" class="back-link">All sessions</a>
+  <input id="sessionName" class="session-name" maxlength="100" placeholder="Session name" aria-label="Session name">
+  <textarea id="sessionDesc" class="session-desc" rows="2" maxlength="1000" placeholder="Description (optional)" aria-label="Session description"></textarea>
+</div>
+<div class="tabs" role="tablist" id="sessionTabs"></div>
+<div id="sessionPanel" hidden></div>
+<fieldset id="editPanel" class="edit-panel">
 
 <!-- Members + Trip Date -->
 <div class="card">
-  <label><strong>Member names</strong> (comma or space separated):</label><br>
-  <input id="members" placeholder="e.g. Name1{Name2}, Name2, Name3" class="input-full" aria-label="Member names">
-  <div class="syntax-hint">
-    🔗 <strong>Guardian Format:</strong> <code>User{Guardian}</code> → the user's balance is handled by the guardian &nbsp;
-    🔗 <code>User{Guardian1, Guardian2}</code> → balance is split equally among listed guardians<br>
-    ⚠️ <strong>Note:</strong> If any guardian is not found in the system, the <code>{}</code> is ignored and the user is processed normally.
-  </div>
-  <button onclick="setMembers()">Set Members</button>
+  <h3><label for="members">Who's in?</label></h3>
+  <p class="section-hint">Separate names with commas or spaces.</p>
+  <div class="inline-form"><input id="members" placeholder="e.g. Name1{Name2}, Name2, Name3" class="input-full" aria-label="Member names">
+  <button onclick="setMembers()">Set Members</button></div>
+  <details class="syntax-hint"><summary>Someone else pays for a member?</summary>
+    Write <code>Aman{Saloni}</code> and Saloni takes over what Aman owes or gets. Write <code>Aman{Saloni, Ram}</code> to split it between them.
+  </details>
   <div id="memberCount">Members added: 0</div>
   <div id="guardianDisplay"></div>
   <div class="trip-date-row">
-    <label>📅 Trip / Group Date:</label>
+    <label for="tripDate">Date</label>
     <input type="date" id="tripDate" aria-label="Trip or group date">
   </div>
 </div>
 
 <div id="groups"></div>
-<button onclick="addGroup()">➕ Add Expense Group</button>
-<br><br>
+<button class="add-btn" onclick="addGroup()">Add Expense Group</button>
 
 <!-- Custom Debts -->
 <div class="card">
-  <h3>💸 Unequal Dues (Optional Custom Debts)</h3>
+  <h3>Unequal dues</h3>
   <p class="section-hint">
-    <strong>From</strong> = person who <strong>owes money</strong> &nbsp;|&nbsp;
-    <strong>To</strong> = person who <strong>receives money</strong>
+    Optional. For money one person owes another outside the equal splits.
   </p>
   <div id="customDebts"></div>
-  <button onclick="addCustomDebt()">➕ Add Custom Debt</button>
+  <button class="quiet-btn" onclick="addCustomDebt()">Add Custom Debt</button>
 </div>
 
 <!-- Already Paid -->
 <div class="card">
-  <h3>✅ Already Paid (Optional)</h3>
+  <h3>Already paid</h3>
   <p class="section-hint">
-    <strong>From</strong> = person who <strong>already paid</strong> &nbsp;|&nbsp;
-    <strong>To</strong> = person who <strong>received that payment</strong>
+    Optional. For money that changed hands before you started this session.
   </p>
   <div id="alreadyPaidList"></div>
-  <button onclick="addAlreadyPaid()">➕ Add Already Paid</button>
+  <button class="quiet-btn" onclick="addAlreadyPaid()">Add Already Paid</button>
 </div>
 
-<button onclick="compute()">💳 Compute Settlements</button>
-<button class="btn-restrictions" onclick="openRestrictionsModal()">🚫 Payment Restrictions <span class="restriction-badge hidden" id="restrictionBadge">0</span></button>
+<div class="compute-bar"><button onclick="compute()">Compute Settlements</button>
+<button class="btn-restrictions" onclick="openRestrictionsModal()">Payment Restrictions <span class="restriction-badge hidden" id="restrictionBadge">0</span></button></div>
 
 <!-- Results -->
 <div class="card" id="resultsCard">
   <div class="results-header">
-    <h3>⚖ Results</h3>
+    <h3>Results</h3>
     <div class="result-actions" id="resultActions">
-      <button id="copyBtn" onclick="copyText()" class="btn-copy">📋 Copy as Text</button>
-      <button id="dlBtn" onclick="downloadImage()" class="btn-download">🖼️ Download as Image</button>
+      <button id="copyBtn" onclick="copyText()" class="btn-copy">Copy as Text</button>
+      <button id="dlBtn" onclick="downloadImage()" class="btn-download">Download as Image</button>
     </div>
   </div>
   <pre id="output"></pre>
@@ -588,8 +104,7 @@
   <div id="finalReceiptWrap">
     <div class="receipt-card" id="finalReceiptCard">
       <div class="receipt-banner">
-        <div class="receipt-banner-icon">🧾</div>
-        <div>
+                <div>
           <div class="receipt-banner-title">Final Settlement Summary</div>
           <div class="receipt-banner-sub">What everyone actually needs to pay</div>
         </div>
@@ -598,617 +113,48 @@
         <div id="receiptTransactions"></div>
         <div id="receiptAggSection" class="hidden">
           <hr class="receipt-divider">
-          <div class="agg-label">🔗 After Guardian Transfer</div>
+          <div class="agg-label">After guardian transfer</div>
           <div id="receiptAggTransactions"></div>
         </div>
         <hr class="receipt-divider">
-        <div class="receipt-footer">✦ FairSplit — settle smart ✦</div>
+        <div class="receipt-footer">Made with FairSplit</div>
       </div>
     </div>
   </div>
 
 </div>
 
+</fieldset>
+</main>
+
 <!-- ── Payment Restrictions Modal ── -->
 <div class="modal-overlay" id="restrictionsModal" onclick="handleModalOverlayClick(event)">
   <div class="modal-box">
-    <div class="modal-title">🚫 Payment Restrictions</div>
+    <div class="modal-title">Payment Restrictions</div>
     <div class="modal-subtitle">
-      Check a cell to <strong>block</strong> that payment path.<br>
-      Row = who pays &nbsp;|&nbsp; Column = who receives.<br>
-      Blocked paths are rerouted through intermediaries automatically.
+      Tick a box to stop the person on the left paying the person at the top. The money goes through someone else instead.
     </div>
-    <div class="restriction-note hidden" id="restrictionNote"></div>
+    <div class="restriction-note hidden" id="restrictionNote" role="status"></div>
     <div id="restrictionMatrixWrap" class="matrix-scroll-wrap"></div>
     <div class="modal-footer">
       <button class="btn-modal-cancel" onclick="closeRestrictionsModal()">Cancel</button>
-      <button class="btn-modal-save" onclick="saveRestrictions()">💾 Save Restrictions</button>
+      <button class="btn-modal-save" onclick="saveRestrictions()">Save Restrictions</button>
     </div>
   </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
-<script>
-let members = [];
-let guardianMap = {};
-let groupCount = 0;
-let customDebtCount = 0;
-let deletedGroups = new Set();
-let apCounters = { global: 0 };
-let deletedAPs = new Set();
-
-function parseMembersInput(raw) {
-  const result = [];
-  const rawGuardianMap = {};
-  const tokens = raw.split(/[\s,]+/).filter(Boolean);
-  for (let token of tokens) {
-    if (token.includes('{')) {
-      const [name, rest] = token.split('{');
-      const guardians = rest.replace('}', '').split(',').map(g => g.trim()).filter(Boolean);
-      if (name) { result.push(name); if (guardians.length) rawGuardianMap[name] = guardians; }
-    } else if (token) { result.push(token); }
-  }
-  return { members: result, rawGuardianMap };
-}
-
-function validateGuardians(members, rawGuardianMap) {
-  const memberSet = new Set(members);
-  const guardianMap = {};
-  const warnings = [];
-  for (const [person, guardians] of Object.entries(rawGuardianMap)) {
-    const invalid = guardians.filter(g => !memberSet.has(g));
-    if (invalid.length) {
-      warnings.push(`⚠️ Guardian name(s) [${invalid.join(', ')}] for "${person}" not found in members — treating "${person}" as a normal member.`);
-    } else { guardianMap[person] = guardians; }
-  }
-  return { guardianMap, warnings };
-}
-
-function splitNames(input) { return input.split(/[,\s]+/).map(n => n.trim()).filter(Boolean); }
-function formatDate(val) { if (!val) return ''; const [y,m,d]=val.split('-'); return `${d}/${m}/${y}`; }
-function todayISO() { return new Date().toISOString().split('T')[0]; }
-
-function setMembers() {
-  const raw = document.getElementById('members').value.trim();
-  if (!raw) { alert("Please enter at least one member."); return; }
-  const parsed = parseMembersInput(raw);
-  const validated = validateGuardians(parsed.members, parsed.rawGuardianMap);
-  members = parsed.members;
-  guardianMap = validated.guardianMap;
-  restrictions = new Set(); // reset restrictions when members change
-  document.getElementById('restrictionBadge').style.display = 'none';
-  document.getElementById('memberCount').innerText = `Members added: ${members.length} → ${members.join(", ")}`;
-  const display = document.getElementById('guardianDisplay');
-  display.innerHTML = '';
-  if (validated.warnings.length) {
-    validated.warnings.forEach(w => { const d=document.createElement('div'); d.className='guardian-warning'; d.textContent=w; display.appendChild(d); });
-  }
-  if (Object.keys(guardianMap).length) {
-    const d=document.createElement('div'); d.className='guardian-info';
-    d.innerHTML=`<strong>🔗 ${Object.keys(guardianMap).length} guardian assignment(s) confirmed.</strong>`; display.appendChild(d);
-  }
-}
-
-function selectAll(groupNum) {
-  const checkboxes = document.querySelectorAll(`#partCheckboxes_${groupNum} input[type=checkbox]`);
-  const allChecked = Array.from(checkboxes).every(cb => cb.checked);
-  checkboxes.forEach(cb => cb.checked = !allChecked);
-  updateParticipants(groupNum);
-}
-
-function addGroup() {
-  if (members.length === 0) { alert("Add members first!"); return; }
-  groupCount++;
-  const div = document.createElement('div');
-  div.className = 'card fade-in';
-  div.id = `group_${groupCount}`;
-  const checkboxesHTML = members.map(m =>
-    `<label><input type="checkbox" class="participantCheckbox" value="${m}" onchange="updateParticipants(${groupCount})"> ${m}</label>`
-  ).join(' ');
-  div.innerHTML = `
-    <div class="group-header-row">
-      <div class="group-header">🧾 Expense Group #${groupCount}</div>
-      <button onclick="deleteGroup(${groupCount})" class="delete-btn">🗑️ Delete</button>
-    </div>
-    Participants:
-    <button class="select-all-btn" onclick="selectAll(${groupCount})">☑️ Select / Deselect All</button><br>
-    <div class="participants-checkboxes" id="partCheckboxes_${groupCount}">${checkboxesHTML}</div>
-    <div class="participantCount" id="participantCount_${groupCount}"></div>
-    Number of payers: <input type="number" id="num_${groupCount}" value="1" min="1" class="input-num-sm" aria-label="Number of payers" onchange="updatePayers(${groupCount})"><br>
-    <div id="payers_${groupCount}"></div>
-  `;
-  document.getElementById('groups').appendChild(div);
-  updateParticipants(groupCount);
-  updatePayers(groupCount);
-}
-
-function deleteGroup(groupNum) {
-  const groupDiv = document.getElementById(`group_${groupNum}`);
-  if (groupDiv) { groupDiv.remove(); deletedGroups.add(groupNum); renumberGroups(); }
-}
-
-function renumberGroups() {
-  let visibleNum = 1;
-  for (let i = 1; i <= groupCount; i++) {
-    if (deletedGroups.has(i)) continue;
-    const groupDiv = document.getElementById(`group_${i}`);
-    if (groupDiv) { const hdr=groupDiv.querySelector('.group-header'); if(hdr) hdr.innerHTML=`🧾 Expense Group #${visibleNum}`; visibleNum++; }
-  }
-}
-
-function addAlreadyPaid() {
-  if (members.length === 0) { alert("Add members first!"); return; }
-  apCounters.global++;
-  const apId = apCounters.global;
-  const opts = members.map(m => `<option>${m}</option>`).join('');
-  const div = document.createElement('div');
-  div.className = 'debt-card fade-in';
-  div.id = `ap_${apId}`;
-  div.innerHTML = `
-    <button onclick="deleteAlreadyPaid(${apId})" class="debt-delete">🗑️</button>
-    <label>From (already paid):</label><select id="apFrom_${apId}">${opts}</select>
-    <label>To (received):</label><select id="apTo_${apId}">${opts}</select>
-    ₹<input type="number" id="apAmt_${apId}" min="0" value="0" class="input-short" aria-label="Already paid amount">
-    <input type="text" id="apDesc_${apId}" placeholder="Description (optional)" class="input-med" aria-label="Description">
-    <input type="date" id="apDate_${apId}" value="${todayISO()}" class="input-date-w" aria-label="Payment date">
-  `;
-  document.getElementById('alreadyPaidList').appendChild(div);
-}
-
-function deleteAlreadyPaid(apId) { const el=document.getElementById(`ap_${apId}`); if(el){el.remove();deletedAPs.add(apId);} }
-
-function addCustomDebt() {
-  if (members.length === 0) { alert("Add members first!"); return; }
-  customDebtCount++;
-  const div = document.createElement('div');
-  div.className = 'debt-card fade-in';
-  div.id = `debt_${customDebtCount}`;
-  div.innerHTML = `
-    <button onclick="deleteDebt(${customDebtCount})" class="debt-delete">🗑️</button>
-    <label>From (owes):</label><select id="debtFrom_${customDebtCount}">${members.map(m=>`<option>${m}</option>`).join("")}</select>
-    <label>To (receives):</label><select id="debtTo_${customDebtCount}">${members.map(m=>`<option>${m}</option>`).join("")}</select>
-    ₹<input type="number" id="debtAmt_${customDebtCount}" min="0" value="0" class="input-short" aria-label="Debt amount">
-    <input type="text" id="debtDesc_${customDebtCount}" placeholder="Description (optional)" class="input-med" aria-label="Description">
-    <input type="date" id="debtDate_${customDebtCount}" value="${todayISO()}" class="input-date-w" aria-label="Debt date">
-  `;
-  document.getElementById('customDebts').appendChild(div);
-}
-
-function deleteDebt(debtNum) { const el=document.getElementById(`debt_${debtNum}`); if(el) el.remove(); }
-
-function updateParticipants(groupNum) {
-  const checkboxes = document.querySelectorAll(`#partCheckboxes_${groupNum} input[type=checkbox]`);
-  const participants = Array.from(checkboxes).filter(cb=>cb.checked).map(cb=>cb.value);
-  document.getElementById(`participantCount_${groupNum}`).innerText = `Participants: ${participants.join(", ")}`;
-  updatePayers(groupNum);
-}
-
-function updatePayers(groupNum) {
-  const n = parseInt(document.getElementById(`num_${groupNum}`).value);
-  const payerDiv = document.getElementById(`payers_${groupNum}`);
-  const checkboxes = document.querySelectorAll(`#partCheckboxes_${groupNum} input[type=checkbox]`);
-  const participants = Array.from(checkboxes).filter(cb=>cb.checked).map(cb=>cb.value);
-  if (participants.length === 0) { payerDiv.innerHTML=''; return; }
-  let existingData = [];
-  for (let i=0; i<payerDiv.children.length; i++) {
-    const sel=payerDiv.querySelector(`#payerName_${groupNum}_${i}`);
-    const amt=payerDiv.querySelector(`#payerAmt_${groupNum}_${i}`);
-    const desc=payerDiv.querySelector(`#payerDesc_${groupNum}_${i}`);
-    const dt=payerDiv.querySelector(`#payerDate_${groupNum}_${i}`);
-    if(sel&&amt&&desc) existingData[i]={name:sel.value,amt:amt.value,desc:desc.value,date:dt?dt.value:todayISO()};
-  }
-  payerDiv.innerHTML='';
-  for (let i=0; i<n; i++) {
-    let prev=existingData[i]||{name:participants[0],amt:0,desc:'',date:todayISO()};
-    payerDiv.innerHTML+=`
-      <label>Payer ${i+1}:</label>
-      <select id="payerName_${groupNum}_${i}">${participants.map(m=>`<option ${m===prev.name?'selected':''}>${m}</option>`).join("")}</select>
-      ₹<input type="number" id="payerAmt_${groupNum}_${i}" min="0" value="${prev.amt}" aria-label="Amount paid">
-      Description: <input type="text" id="payerDesc_${groupNum}_${i}" placeholder="What is this payment for?" value="${prev.desc}" class="input-desc" aria-label="Payment description">
-      <input type="date" id="payerDate_${groupNum}_${i}" value="${prev.date}" class="input-date-w" aria-label="Payment date"><br>
-    `;
-  }
-}
-
-function minimizeTransactions(expenses, customDebts=[], alreadyPaid=[]) {
-  let balance = {};
-  expenses.forEach(exp => {
-    const totalAmounts = {};
-    exp.payments.forEach(p => { balance[p.name]=balance[p.name]||0; totalAmounts[p.name]=(totalAmounts[p.name]||0)+p.amt; });
-    const total=exp.payments.reduce((acc,p)=>acc+p.amt,0);
-    const share=total/exp.participants.length;
-    exp.participants.forEach(p => { balance[p]=balance[p]||0; });
-    for (let p of exp.participants) balance[p]+=(totalAmounts[p]||0)-share;
-  });
-  customDebts.forEach(debt => { balance[debt.from]=(balance[debt.from]||0)-debt.amt; balance[debt.to]=(balance[debt.to]||0)+debt.amt; });
-  alreadyPaid.forEach(ap => { balance[ap.from]=(balance[ap.from]||0)+ap.amt; balance[ap.to]=(balance[ap.to]||0)-ap.amt; });
-  return { transactions: settle(balance), balance };
-}
-
-function settle(balance) {
-  let debtors=Object.entries(balance).filter(([_,a])=>a<-1e-6).map(([p,a])=>[p,-a]).sort((a,b)=>b[1]-a[1]);
-  let creditors=Object.entries(balance).filter(([_,a])=>a>1e-6).map(([p,a])=>[p,a]).sort((a,b)=>b[1]-a[1]);
-  let i=0,j=0,transactions=[];
-  while(i<debtors.length&&j<creditors.length){
-    let s=Math.min(debtors[i][1],creditors[j][1]);
-    transactions.push({from:debtors[i][0],amt:s,to:creditors[j][0]});
-    debtors[i][1]-=s; creditors[j][1]-=s;
-    if(debtors[i][1]<1e-6)i++; if(creditors[j][1]<1e-6)j++;
-  }
-  return transactions;
-}
-
-function aggregateWithGuardians(balance, guardianMap) {
-  const notes = [];
-  const agg = Object.fromEntries(Object.entries(balance).map(([k,v])=>[k,Math.round(v*100)/100]));
-  for (const [person, guardians] of Object.entries(guardianMap)) {
-    const personBal = Math.round((agg[person]||0)*100)/100;
-    if (Math.abs(personBal)<1e-6) { notes.push({type:'info',text:`✅ ${person} was already settled — no transfer needed.`}); continue; }
-    const perGuardian=Math.round((personBal/guardians.length)*100)/100;
-    const remainder=Math.round((personBal-perGuardian*guardians.length)*100)/100;
-    guardians.forEach((guardian,idx)=>{
-      const portion=Math.round((perGuardian+(idx===0?remainder:0))*100)/100;
-      agg[guardian]=Math.round(((agg[guardian]||0)+portion)*100)/100;
-      if(personBal>0) notes.push({type:'credit',text:`💚 ${guardian} receives ₹${Math.abs(portion).toFixed(2)} on behalf of ${person}`});
-      else notes.push({type:'debit',text:`💸 ${guardian} pays ₹${Math.abs(portion).toFixed(2)} on behalf of ${person}`});
-    });
-    agg[person]=0;
-  }
-  return { aggTransactions: settle(agg), notes, aggBalance: agg };
-}
-
-// ── Render receipt box ──────────────────────────────────────────
-function renderReceipt(transactions, aggTransactions, hasGuardians) {
-  const wrap = document.getElementById('finalReceiptWrap');
-  const txnDiv = document.getElementById('receiptTransactions');
-  const aggSection = document.getElementById('receiptAggSection');
-  const aggDiv = document.getElementById('receiptAggTransactions');
-
-  txnDiv.innerHTML = '';
-  aggDiv.innerHTML = '';
-
-  const colLabels = `
-    <div class="receipt-col-labels">
-      <span class="col-label-from">📤 Sender</span>
-      <span class="col-label-spacer"></span>
-      <span class="col-label-to">📥 Receiver</span>
-      <span class="col-label-amt">Amount</span>
-    </div>`;
-
-  if (transactions.length === 0) {
-    txnDiv.innerHTML = '<div class="receipt-settled">🎉 All settled up!</div>';
-  } else {
-    txnDiv.innerHTML = colLabels;
-    transactions.forEach(t => {
-      txnDiv.innerHTML += `
-        <div class="txn-row">
-          <span class="txn-from">${t.from}</span>
-          <span class="txn-arrow">→</span>
-          <span class="txn-to">${t.to}</span>
-          <span class="txn-amt">₹${t.amt.toFixed(2)}</span>
-        </div>`;
-    });
-  }
-
-  if (hasGuardians) {
-    aggSection.classList.remove('hidden');
-    if (aggTransactions.length === 0) {
-      aggDiv.innerHTML = '<div class="receipt-settled receipt-settled-sm">🎉 All settled up!</div>';
-    } else {
-      aggDiv.innerHTML = colLabels;
-      aggTransactions.forEach(t => {
-        aggDiv.innerHTML += `
-          <div class="txn-row agg-txn-row">
-            <span class="txn-from">${t.from}</span>
-            <span class="txn-arrow">→</span>
-            <span class="txn-to">${t.to}</span>
-            <span class="txn-amt">₹${t.amt.toFixed(2)}</span>
-          </div>`;
-      });
-    }
-  } else {
-    aggSection.classList.add('hidden');
-  }
-
-  wrap.style.display = 'block';
-}
-
-function compute() {
-  const tripDate = formatDate(document.getElementById('tripDate').value);
-  let expenses = [];
-
-  for (let i=1; i<=groupCount; i++) {
-    if (deletedGroups.has(i)) continue;
-    const checkboxes=document.querySelectorAll(`#partCheckboxes_${i} input[type=checkbox]`);
-    const participants=Array.from(checkboxes).filter(cb=>cb.checked).map(cb=>cb.value);
-    if (participants.length===0) continue;
-    const num=parseInt(document.getElementById(`num_${i}`).value);
-    const payments=[];
-    for (let j=0;j<num;j++) {
-      const name=document.getElementById(`payerName_${i}_${j}`).value;
-      const amt=parseFloat(document.getElementById(`payerAmt_${i}_${j}`).value)||0;
-      const desc=document.getElementById(`payerDesc_${i}_${j}`).value.trim()||"No description";
-      const date=formatDate(document.getElementById(`payerDate_${i}_${j}`).value);
-      payments.push({name,amt,desc,date});
-    }
-    expenses.push({payments,participants,groupIndex:i});
-  }
-
-  let customDebts=[];
-  for (let i=1;i<=customDebtCount;i++) {
-    const fromEl=document.getElementById(`debtFrom_${i}`);
-    if(!fromEl) continue;
-    const from=fromEl.value,to=document.getElementById(`debtTo_${i}`).value;
-    const amt=parseFloat(document.getElementById(`debtAmt_${i}`).value)||0;
-    const desc=document.getElementById(`debtDesc_${i}`).value.trim();
-    const date=formatDate(document.getElementById(`debtDate_${i}`).value);
-    if(amt>0&&from!==to) customDebts.push({from,to,amt,desc,date});
-  }
-
-  let allAlreadyPaid=[];
-  for (let i=1;i<=apCounters.global;i++) {
-    if(deletedAPs.has(i)) continue;
-    const fromEl=document.getElementById(`apFrom_${i}`);
-    if(!fromEl) continue;
-    const from=fromEl.value,to=document.getElementById(`apTo_${i}`).value;
-    const amt=parseFloat(document.getElementById(`apAmt_${i}`).value)||0;
-    const desc=document.getElementById(`apDesc_${i}`).value.trim();
-    const date=formatDate(document.getElementById(`apDate_${i}`).value);
-    if(amt>0&&from!==to) allAlreadyPaid.push({from,to,amt,desc:desc||'Already paid',date});
-  }
-
-  let out="";
-  if(tripDate) out+=`📅 Trip / Group Date: ${tripDate}\n${'─'.repeat(38)}\n\n`;
-
-  let visibleNum=1;
-  for (let i=1;i<=groupCount;i++) {
-    if(deletedGroups.has(i)) continue;
-    const checkboxes=document.querySelectorAll(`#partCheckboxes_${i} input[type=checkbox]`);
-    const participants=Array.from(checkboxes).filter(cb=>cb.checked).map(cb=>cb.value);
-    if(participants.length===0) continue;
-    const num=parseInt(document.getElementById(`num_${i}`).value);
-    out+=`💡 Group #${visibleNum}\n`;
-    for(let j=0;j<num;j++){
-      const name=document.getElementById(`payerName_${i}_${j}`).value;
-      const amt=parseFloat(document.getElementById(`payerAmt_${i}_${j}`).value)||0;
-      const desc=document.getElementById(`payerDesc_${i}_${j}`).value.trim()||"No description";
-      const date=formatDate(document.getElementById(`payerDate_${i}_${j}`).value);
-      out+=`   ${name} paid ₹${amt.toFixed(2)} → ${desc}`; if(date) out+=` (${date})`; out+=`\n`;
-    }
-    out+=`   Participants: ${participants.join(", ")}\n\n`; visibleNum++;
-  }
-
-  if(allAlreadyPaid.length>0){
-    out+="✅ Already Paid:\n";
-    allAlreadyPaid.forEach(ap=>{out+=`   ${ap.from} → ${ap.to}: ₹${ap.amt.toFixed(2)}`; if(ap.desc&&ap.desc!=='Already paid') out+=` (${ap.desc})`; if(ap.date) out+=` (${ap.date})`; out+=`\n`;});
-    out+=`\n`;
-  }
-
-  if(customDebts.length>0){
-    out+="💸 Custom Debts:\n";
-    customDebts.forEach(d=>{out+=`   ${d.from} owes ${d.to} ₹${d.amt.toFixed(2)}`; if(d.desc) out+=` → ${d.desc}`; if(d.date) out+=` (${d.date})`; out+="\n";});
-    out+="\n";
-  }
-
-  const { transactions: rawTransactions, balance } = minimizeTransactions(expenses, customDebts, allAlreadyPaid);
-  const transactions = settleWithRestrictions(balance, members);
-  const restrictionsActive = restrictions.size > 0;
-
-  out+="⚖ Final Balances:\n";
-  members.forEach(p=>{
-    const raw=balance[p]||0; const amt=Math.round(raw*100)/100;
-    if(amt>0.005) out+=`   ${p}: gets ₹${amt.toFixed(2)}\n`;
-    else if(amt<-0.005) out+=`   ${p}: owes ₹${(-amt).toFixed(2)}\n`;
-    else out+=`   ${p}: settled up ✅\n`;
-  });
-
-  out+=`\n💳 Simplified Transactions${restrictionsActive?' (with payment restrictions)':''}:\n`;
-  if(transactions.length===0) out+="   All settled up! 🎉";
-  else transactions.forEach(t=>out+=`   ${t.from} pays ₹${t.amt.toFixed(2)} to ${t.to}\n`);
-  if(restrictionsActive) out+=`   (🚫 ${restrictions.size} restriction(s) applied — payments rerouted via intermediaries)\n`;
-
-  let aggTransactions = [];
-  const hasGuardians = Object.keys(guardianMap).length > 0;
-
-  if(hasGuardians){
-    const result = aggregateWithGuardians(balance, guardianMap);
-    aggTransactions = result.aggTransactions;
-    const { notes } = result;
-    out+=`\n${'─'.repeat(38)}\n`;
-    out+="🔗 Aggregated Transactions (After Guardian Transfer)\n";
-    out+=`${'─'.repeat(38)}\n\n📋 Transfer Notes:\n`;
-    if(notes.length) notes.forEach(n=>out+=`   ${n.text}\n`); else out+="   (no transfers needed)\n";
-    out+="\n💳 Aggregated Simplified Transactions:\n";
-    if(aggTransactions.length===0) out+="   All settled up! 🎉";
-    else aggTransactions.forEach(t=>out+=`   ${t.from} pays ₹${t.amt.toFixed(2)} to ${t.to}\n`);
-  }
-
-  document.getElementById("output").innerText = out;
-  document.querySelector('.receipt-banner-sub').textContent = restrictionsActive
-    ? `🚫 Rerouted via payment restrictions`
-    : `What everyone actually needs to pay`;
-  renderReceipt(transactions, aggTransactions, hasGuardians);
-}
-
-// ── Payment Restrictions ────────────────────────────────────────
-
-let restrictions = new Set(); // Set of "A|B" meaning A cannot pay B
-
-function restrictionKey(a, b) { return `${a}|${b}`; }
-function isRestricted(a, b) { return restrictions.has(restrictionKey(a, b)); }
-
-function openRestrictionsModal() {
-  if (members.length < 2) { alert("Add members first!"); return; }
-  buildMatrix();
-  document.getElementById('restrictionsModal').classList.add('active');
-}
-
-function closeRestrictionsModal() {
-  document.getElementById('restrictionsModal').classList.remove('active');
-}
-
-function handleModalOverlayClick(e) {
-  if (e.target === document.getElementById('restrictionsModal')) closeRestrictionsModal();
-}
-
-function buildMatrix() {
-  const wrap = document.getElementById('restrictionMatrixWrap');
-  let html = '<table class="restriction-matrix"><thead><tr><th>Pays ↓ &nbsp; Receives →</th>';
-  members.forEach(m => { html += `<th>${m}</th>`; });
-  html += '</tr></thead><tbody>';
-
-  members.forEach(from => {
-    html += `<tr><td>${from}</td>`;
-    members.forEach(to => {
-      if (from === to) {
-        html += `<td class="cell-self">—</td>`;
-      } else {
-        const key = restrictionKey(from, to);
-        const checked = restrictions.has(key) ? 'checked' : '';
-        html += `<td><input type="checkbox" ${checked} aria-label="Block ${from} paying ${to}" id="r_${from}_${to}" onchange="updateRestrictionNote()"></td>`;
-      }
-    });
-    html += '</tr>';
-  });
-  html += '</tbody></table>';
-  wrap.innerHTML = html;
-  updateRestrictionNote();
-}
-
-function updateRestrictionNote() {
-  const note = document.getElementById('restrictionNote');
-  const blocked = getCheckedRestrictions();
-  if (blocked.length === 0) { note.classList.add('hidden'); return; }
-  note.classList.remove('hidden');
-  note.innerHTML = `⚠️ <strong>${blocked.length} restriction(s) active.</strong> The engine will reroute payments through intermediaries. If no valid route exists, the original path is used as fallback.`;
-}
-
-function getCheckedRestrictions() {
-  const blocked = [];
-  members.forEach(from => {
-    members.forEach(to => {
-      if (from === to) return;
-      const cb = document.getElementById(`r_${from}_${to}`);
-      if (cb && cb.checked) blocked.push(restrictionKey(from, to));
-    });
-  });
-  return blocked;
-}
-
-function saveRestrictions() {
-  restrictions = new Set(getCheckedRestrictions());
-  // Update badge
-  const badge = document.getElementById('restrictionBadge');
-  if (restrictions.size > 0) {
-    badge.textContent = restrictions.size;
-    badge.classList.remove('hidden');
-  } else {
-    badge.classList.add('hidden');
-  }
-  closeRestrictionsModal();
-}
-
-// ── Constrained Settlement Algorithm ───────────────────────────
-// When a direct A→B payment is blocked, find a route A→X→B through an intermediary.
-// Uses BFS to find shortest allowed path, then chains the payments.
-
-function findPath(from, to, allMembers) {
-  // BFS: find shortest path from 'from' to 'to' respecting restrictions
-  if (!isRestricted(from, to)) return [from, to]; // direct allowed
-
-  const queue = [[from, [from]]];
-  const visited = new Set([from]);
-
-  while (queue.length) {
-    const [cur, path] = queue.shift();
-    for (const next of allMembers) {
-      if (next === cur || visited.has(next)) continue;
-      if (isRestricted(cur, next)) continue;
-      const newPath = [...path, next];
-      if (next === to) return newPath;
-      visited.add(next);
-      queue.push([next, newPath]);
-    }
-  }
-  return [from, to]; // fallback: no route found, use direct
-}
-
-function settleWithRestrictions(balance, allMembers) {
-  if (restrictions.size === 0) return settle(balance); // no restrictions, normal settle
-
-  let debtors   = Object.entries(balance).filter(([_,a])=>a<-1e-6).map(([p,a])=>[p,-a]).sort((a,b)=>b[1]-a[1]);
-  let creditors = Object.entries(balance).filter(([_,a])=>a>1e-6).map(([p,a])=>[p,a]).sort((a,b)=>b[1]-a[1]);
-
-  // Build adjusted balance including intermediary flows
-  const flow = {}; // { "A|B": amount } — net flow from A to B
-  const addFlow = (from, to, amt) => {
-    const k = restrictionKey(from, to);
-    flow[k] = (flow[k] || 0) + amt;
-  };
-
-  let i = 0, j = 0;
-  // Work on copies
-  debtors   = debtors.map(d=>[...d]);
-  creditors = creditors.map(c=>[...c]);
-
-  while (i < debtors.length && j < creditors.length) {
-    const s = Math.round(Math.min(debtors[i][1], creditors[j][1]) * 100) / 100;
-    if (s > 0) {
-      const path = findPath(debtors[i][0], creditors[j][0], allMembers);
-      // Chain the payment along the path
-      for (let k = 0; k < path.length - 1; k++) {
-        addFlow(path[k], path[k+1], s);
-      }
-    }
-    debtors[i][1]   = Math.round((debtors[i][1]   - s) * 100) / 100;
-    creditors[j][1] = Math.round((creditors[j][1] - s) * 100) / 100;
-    if (debtors[i][1]   < 1e-6) i++;
-    if (creditors[j][1] < 1e-6) j++;
-  }
-
-  // Convert flow map to transaction list, netting out any A→B and B→A
-  const txnMap = {};
-  for (const [key, amt] of Object.entries(flow)) {
-    const [from, to] = key.split('|');
-    const rev = restrictionKey(to, from);
-    if (txnMap[rev]) {
-      // Net off
-      if (txnMap[rev] > amt) { txnMap[rev] = Math.round((txnMap[rev] - amt)*100)/100; }
-      else if (txnMap[rev] < amt) { txnMap[key] = Math.round((amt - txnMap[rev])*100)/100; delete txnMap[rev]; }
-      else { delete txnMap[rev]; }
-    } else {
-      txnMap[key] = (txnMap[key] || 0) + amt;
-      txnMap[key] = Math.round(txnMap[key]*100)/100;
-    }
-  }
-
-  return Object.entries(txnMap)
-    .filter(([_, a]) => a > 1e-6)
-    .map(([key, amt]) => { const [from, to] = key.split('|'); return {from, amt, to}; });
-}
-
-function copyText() {
-  const text=document.getElementById('output').innerText;
-  if(!text.trim()){alert("Compute settlements first!");return;}
-  const btn=document.getElementById('copyBtn'); const orig=btn.innerText;
-  navigator.clipboard.writeText(text).then(()=>{btn.innerText='✅ Copied!';setTimeout(()=>btn.innerText=orig,2000);})
-  .catch(()=>{const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);btn.innerText='✅ Copied!';setTimeout(()=>btn.innerText=orig,2000);});
-}
-
-function downloadImage() {
-  const output=document.getElementById('output');
-  if(!output.innerText.trim()){alert("Compute settlements first!");return;}
-  const btn=document.getElementById('dlBtn'); const orig=btn.innerText;
-  btn.innerText='⏳ Generating...'; btn.disabled=true;
-  document.getElementById('resultActions').style.visibility='hidden';
-  html2canvas(document.getElementById('resultsCard'),{scale:2,backgroundColor:'#ffffff',useCORS:true}).then(canvas=>{
-    document.getElementById('resultActions').style.visibility='visible';
-    btn.innerText=orig; btn.disabled=false;
-    const link=document.createElement('a'); link.download='fairsplit-results.png'; link.href=canvas.toDataURL('image/png'); link.click();
-  }).catch(()=>{document.getElementById('resultActions').style.visibility='visible';btn.innerText=orig;btn.disabled=false;alert("Image failed. Try Copy as Text instead.");});
-}
-</script>
+<!-- Order matters: each file uses the ones above it -->
+<script src="js/core/utils.js"></script>
+<script src="js/core/settlement.js"></script>
+<script src="js/core/ledger.js"></script>
+<script src="js/calculator/form.js"></script>
+<script src="js/calculator/restrictions.js"></script>
+<script src="js/calculator/results.js"></script>
+<script src="js/app/store.js"></script>
+<script src="js/app/effects.js"></script>
+<script src="js/app/sessions.js"></script>
 
 </body>
 </html>

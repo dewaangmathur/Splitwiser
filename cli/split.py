@@ -1,3 +1,5 @@
+import math
+import re
 from collections import defaultdict
 from datetime import date
 
@@ -24,19 +26,21 @@ def parse_members_input(raw):
     members = []
     raw_guardian_map = {}
 
-    for token in raw.split():
-        token = token.strip().rstrip(',')
-        if '{' in token:
-            name, rest = token.split('{', 1)
-            name = name.strip()
-            guardians = [g.strip() for g in rest.rstrip('}').split(',') if g.strip()]
-            members.append(name)
-            if guardians:
-                raw_guardian_map[name] = guardians
-        else:
-            members.append(token)
+    # A name, optionally followed by {guardians}; commas and spaces both separate names.
+    for name, inner in re.findall(r"([^\s,{}]+)(?:\s*\{([^{}]*)\})?", raw):
+        if name in members:
+            print(f"  ⚠️  '{name}' was entered more than once — only the first entry is used.")
+            continue
+        members.append(name)
+        guardians = list(dict.fromkeys(split_names(inner)))
+        if guardians:
+            raw_guardian_map[name] = guardians
 
     return members, raw_guardian_map
+
+
+def split_names(raw):
+    return [n for n in re.split(r"[\s,]+", raw) if n]
 
 
 def validate_guardians(members, raw_guardian_map):
@@ -63,6 +67,25 @@ def validate_guardians(members, raw_guardian_map):
         else:
             guardian_map[person] = guardians
 
+    # Nobody can end up as their own guardian, directly (a{a}) or in a loop (a{b} b{a}).
+    def guards_self(person):
+        seen, stack = set(), list(guardian_map[person])
+        while stack:
+            g = stack.pop()
+            if g == person:
+                return True
+            if g not in seen:
+                seen.add(g)
+                stack.extend(guardian_map.get(g, []))
+        return False
+
+    for person in [p for p in guardian_map if guards_self(p)]:
+        warnings.append(
+            f"  ⚠️  '{person}' would end up as their own guardian "
+            f"— treating '{person}' as a normal member."
+        )
+        del guardian_map[person]
+
     return guardian_map, warnings
 
 
@@ -70,54 +93,62 @@ def validate_guardians(members, raw_guardian_map):
 #  Core settlement logic
 # ─────────────────────────────────────────────
 
-def minimize_transactions(expenses, custom_debts=None, already_paid=None):
-    balance = defaultdict(float)
+def to_paise(rupees):
+    return math.floor(rupees * 100 + 0.5)
 
-    if custom_debts is None:
-        custom_debts = []
-    if already_paid is None:
-        already_paid = []
 
-    # Equal split expenses
-    for exp in expenses:
-        payers = exp["payers"]
-        participants = exp["participants"]
-        total_amount = sum(payers.values())
-        split_share = total_amount / len(participants)
+def round_to_zero_sum(balance):
+    """Round to whole paise, giving leftover paise to whoever lost most by rounding."""
+    rounded = {p: math.floor(v + 0.5) for p, v in balance.items()}
+    leftover = -sum(rounded.values())
+    step = 1 if leftover > 0 else -1
+    by_loss = sorted(balance, key=lambda p: -step * (balance[p] - rounded[p]))
+    for p in by_loss[:abs(leftover)]:
+        rounded[p] += step
+    return rounded
 
-        for payer, amt in payers.items():
-            balance[payer] += amt - split_share
 
-        for person in participants:
-            if person not in payers:
-                balance[person] -= split_share
-
-    # Custom debts
-    for debt in custom_debts:
-        balance[debt["from"]] -= debt["amount"]
-        balance[debt["to"]]   += debt["amount"]
-
-    # Already paid
-    for ap in already_paid:
-        balance[ap["from"]] += ap["amount"]
-        balance[ap["to"]]   -= ap["amount"]
-
-    debtors   = sorted([[p, round(-amt, 2)] for p, amt in balance.items() if amt < -1e-6], key=lambda x: -x[1])
-    creditors = sorted([[p, round( amt, 2)] for p, amt in balance.items() if amt >  1e-6], key=lambda x: -x[1])
+def settle(balance):
+    """Greedy settlement of paise balances: biggest debtor pays biggest creditor."""
+    debtors   = sorted([[p, -b] for p, b in balance.items() if b < 0], key=lambda x: -x[1])
+    creditors = sorted([[p,  b] for p, b in balance.items() if b > 0], key=lambda x: -x[1])
 
     i, j = 0, 0
     transactions = []
-
     while i < len(debtors) and j < len(creditors):
-        settle = round(min(debtors[i][1], creditors[j][1]), 2)
-        if settle > 0:
-            transactions.append((debtors[i][0], settle, creditors[j][0]))
-        debtors[i][1]   = round(debtors[i][1]   - settle, 2)
-        creditors[j][1] = round(creditors[j][1] - settle, 2)
-        if abs(debtors[i][1])   < 1e-6: i += 1
-        if abs(creditors[j][1]) < 1e-6: j += 1
+        amount = min(debtors[i][1], creditors[j][1])
+        transactions.append((debtors[i][0], amount / 100, creditors[j][0]))
+        debtors[i][1]   -= amount
+        creditors[j][1] -= amount
+        if debtors[i][1]   == 0: i += 1
+        if creditors[j][1] == 0: j += 1
+    return transactions
 
-    return transactions, dict(balance)
+
+def minimize_transactions(expenses, custom_debts=None, already_paid=None):
+    """Returns (transactions in ₹, balance in whole paise that sum to zero)."""
+    balance = defaultdict(float)
+
+    # Equal split expenses (a payer need not be a participant)
+    for exp in expenses:
+        total = sum(to_paise(amt) for amt in exp["payers"].values())
+        for payer, amt in exp["payers"].items():
+            balance[payer] += to_paise(amt)
+        for person in exp["participants"]:
+            balance[person] -= total / len(exp["participants"])
+
+    # Custom debts
+    for debt in custom_debts or []:
+        balance[debt["from"]] -= to_paise(debt["amount"])
+        balance[debt["to"]]   += to_paise(debt["amount"])
+
+    # Already paid
+    for ap in already_paid or []:
+        balance[ap["from"]] += to_paise(ap["amount"])
+        balance[ap["to"]]   -= to_paise(ap["amount"])
+
+    balance = round_to_zero_sum(balance)
+    return settle(balance), balance
 
 
 def aggregate_with_guardians(balance, guardian_map):
@@ -125,59 +156,44 @@ def aggregate_with_guardians(balance, guardian_map):
     Transfer guarded members' balances to their guardians, then re-settle.
 
     Both debts (negative balance) and credits (positive balance) transfer.
-    Split equally among multiple guardians; rounding remainder goes to first.
+    Split equally among multiple guardians; leftover paise go to the first ones.
 
     Returns:
         agg_transactions : list of (debtor, amount, creditor)
         notes            : list of human-readable note strings
-        agg_balance      : modified balance dict
+        agg_balance      : modified balance dict (paise)
     """
     notes = []
-    agg_balance = {k: round(v, 2) for k, v in balance.items()}
+    agg_balance = dict(balance)
 
-    for person, guardians in guardian_map.items():
-        person_bal = round(agg_balance.get(person, 0.0), 2)
-        if abs(person_bal) < 1e-6:
+    # Handle a guardian who is themselves guarded only after everyone they cover.
+    todo = list(guardian_map)
+    while todo:
+        person = next(p for p in todo if not any(p in guardian_map[q] for q in todo))
+        todo.remove(person)
+        guardians = guardian_map[person]
+        person_bal = agg_balance.get(person, 0)
+        if person_bal == 0:
             notes.append(f"  ✅ {person} was already settled — no transfer needed.")
             continue
 
-        per_guardian = round(person_bal / len(guardians), 2)
-        remainder    = round(person_bal - per_guardian * len(guardians), 2)
-
+        sign = 1 if person_bal > 0 else -1
+        each, extra = divmod(abs(person_bal), len(guardians))
         for idx, guardian in enumerate(guardians):
-            portion = round(per_guardian + (remainder if idx == 0 else 0), 2)
-            agg_balance[guardian] = round(agg_balance.get(guardian, 0.0) + portion, 2)
-
-            if person_bal > 0:
+            portion = each + (1 if idx < extra else 0)
+            if portion == 0:
+                continue
+            agg_balance[guardian] = agg_balance.get(guardian, 0) + sign * portion
+            if sign > 0:
                 # person had a credit → guardian now receives it
-                notes.append(
-                    f"  💚 {guardian} receives ₹{abs(portion):.2f} on behalf of {person}"
-                )
+                notes.append(f"  💚 {guardian} receives ₹{portion / 100:.2f} on behalf of {person}")
             else:
                 # person had a debt → guardian now pays it
-                notes.append(
-                    f"  💸 {guardian} pays ₹{abs(portion):.2f} on behalf of {person}"
-                )
+                notes.append(f"  💸 {guardian} pays ₹{portion / 100:.2f} on behalf of {person}")
 
-        agg_balance[person] = 0.0  # person cleared out
+        agg_balance[person] = 0  # person cleared out
 
-    # Re-run greedy settler on aggregated balances
-    debtors   = sorted([[p, round(-amt, 2)] for p, amt in agg_balance.items() if amt < -1e-6], key=lambda x: -x[1])
-    creditors = sorted([[p, round( amt, 2)] for p, amt in agg_balance.items() if amt >  1e-6], key=lambda x: -x[1])
-
-    i, j = 0, 0
-    agg_transactions = []
-
-    while i < len(debtors) and j < len(creditors):
-        settle = round(min(debtors[i][1], creditors[j][1]), 2)
-        if settle > 0:
-            agg_transactions.append((debtors[i][0], settle, creditors[j][0]))
-        debtors[i][1]   = round(debtors[i][1]   - settle, 2)
-        creditors[j][1] = round(creditors[j][1] - settle, 2)
-        if abs(debtors[i][1])   < 1e-6: i += 1
-        if abs(creditors[j][1]) < 1e-6: j += 1
-
-    return agg_transactions, notes, agg_balance
+    return settle(agg_balance), notes, agg_balance
 
 
 # ─────────────────────────────────────────────
@@ -190,19 +206,58 @@ def input_date(prompt, default=None):
     return val if val else default_str
 
 
-def get_already_paid():
+def input_count(prompt, minimum=0):
+    while True:
+        try:
+            n = int(input(prompt))
+            if n >= minimum:
+                return n
+        except ValueError:
+            pass
+        print(f"  ⚠️  Enter a whole number, {minimum} or more.")
+
+
+def input_amount(prompt):
+    while True:
+        try:
+            amount = float(input(prompt))
+            if math.isfinite(amount) and amount >= 0:
+                return amount
+        except ValueError:
+            pass
+        print("  ⚠️  Enter an amount, 0 or more.")
+
+
+def input_member(prompt, members):
+    while True:
+        name = input(prompt).strip()
+        if name in members:
+            return name
+        print(f"  ⚠️  '{name}' is not a member. Members: {', '.join(members)}")
+
+
+def input_participants(prompt, members):
+    while True:
+        names = list(dict.fromkeys(split_names(input(prompt))))
+        unknown = [n for n in names if n not in members]
+        if names and not unknown:
+            return names
+        print(f"  ⚠️  Enter at least one member. Not recognised: {', '.join(unknown) or 'nothing entered'}")
+
+
+def get_already_paid(members):
     already_paid = []
     add = input("\nDo you want to add already-paid entries? (y/n): ").strip().lower()
     if add != 'y':
         return already_paid
 
     print("(From = who already paid | To = who received the payment)")
-    n = int(input("How many already-paid entries? "))
+    n = input_count("How many already-paid entries? ")
     for i in range(n):
         print(f"\n✅ Already Paid #{i+1}")
-        from_person = input("  From (already paid): ").strip()
-        to_person   = input("  To   (received):     ").strip()
-        amount      = float(input("  Amount (₹): "))
+        from_person = input_member("  From (already paid): ", members)
+        to_person   = input_member("  To   (received):     ", members)
+        amount      = input_amount("  Amount (₹): ")
         description = input("  Description (optional): ").strip()
         entry_date  = input_date("Date (DD/MM/YYYY)")
 
@@ -228,14 +283,13 @@ def main():
     print("💰 FairSplit - Smart Group Expense Splitter")
     print("=" * 60)
 
-    int(input("Enter number of people: "))  # kept for UX parity; actual count from parsing
-    print("Enter names separated by space.")
+    print("Enter names separated by space or comma.")
     print("  Guardian syntax: aman{saloni}      → aman covered by saloni")
     print("                   aman{saloni,ram}  → aman covered equally by saloni & ram")
     print("  Edge case: if a guardian name doesn't exist it's ignored.")
-    raw_input = input("Names: ")
-
-    members, raw_guardian_map = parse_members_input(raw_input)
+    members = []
+    while not members:
+        members, raw_guardian_map = parse_members_input(input("Names: "))
     guardian_map, warnings    = validate_guardians(members, raw_guardian_map)
 
     if warnings:
@@ -251,45 +305,45 @@ def main():
     trip_date = input_date("\nTrip / Group Date (DD/MM/YYYY)")
 
     # ── Equal split expense groups ────────────────────────────────
-    g = int(input("\nEnter number of expense groups (equal splits): "))
+    g = input_count("\nEnter number of expense groups (equal splits): ")
     expenses = []
 
     for i in range(g):
         print(f"\n🧾 Expense Group #{i+1}")
-        participants = input("  Who participated? (names separated by space): ").split()
+        participants = input_participants("  Who participated? (names separated by space or comma): ", members)
 
-        num_payers = int(input("  How many people paid in this group? "))
-        payers     = {}
-        payer_meta = {}
+        num_payers = input_count("  How many payments were made in this group? ", 1)
+        payers     = defaultdict(float)
+        payments   = []
 
         for _ in range(num_payers):
-            payer_name  = input("  Enter payer name: ").strip()
-            amount_paid = float(input(f"  Amount paid by {payer_name} (₹): "))
+            payer_name  = input_member("  Enter payer name: ", members)
+            amount_paid = input_amount(f"  Amount paid by {payer_name} (₹): ")
             description = input(f"  Description for {payer_name}'s payment: ").strip() or "No description"
             entry_date  = input_date("Date for this payment (DD/MM/YYYY)")
-            payers[payer_name] = amount_paid
-            payer_meta[payer_name] = {"desc": description, "date": entry_date}
+            payers[payer_name] += to_paise(amount_paid) / 100  # one person may pay more than once
+            payments.append((payer_name, amount_paid, description, entry_date))
 
         expenses.append({
             "payers":      payers,
-            "payer_meta":  payer_meta,
-            "participants": set(participants),
+            "payments":    payments,
+            "participants": participants,
         })
 
     # ── Custom debts ──────────────────────────────────────────────
     print("\n" + "=" * 60)
     custom_debts = []
-    add_custom = input("\nDo you want to add global custom debts (unequal dues)? (y/n): ").lower()
+    add_custom = input("\nDo you want to add global custom debts (unequal dues)? (y/n): ").strip().lower()
 
     if add_custom == 'y':
         print("(From = person who owes | To = person who receives)")
-        num_debts = int(input("How many custom debts to add? "))
+        num_debts = input_count("How many custom debts to add? ")
 
         for i in range(num_debts):
             print(f"\n💸 Custom Debt #{i+1}")
-            from_person = input("  From (who owes):     ").strip()
-            to_person   = input("  To   (who receives): ").strip()
-            amount      = float(input("  Amount (₹): "))
+            from_person = input_member("  From (who owes):     ", members)
+            to_person   = input_member("  To   (who receives): ", members)
+            amount      = input_amount("  Amount (₹): ")
             description = input("  Description (optional): ").strip()
             entry_date  = input_date("Date (DD/MM/YYYY)")
 
@@ -301,9 +355,11 @@ def main():
                     "description": description if description else "No description",
                     "date":        entry_date,
                 })
+            else:
+                print("  ⚠️  Skipped: same person or zero amount.")
 
     # ── Already paid ──────────────────────────────────────────────
-    already_paid = get_already_paid()
+    already_paid = get_already_paid(members)
 
     # ── Display summary ───────────────────────────────────────────
     print("\n" + "=" * 60)
@@ -313,10 +369,7 @@ def main():
 
     for idx, exp in enumerate(expenses):
         print(f"\n💡 Group #{idx+1}")
-        for payer, amt in exp["payers"].items():
-            meta     = exp["payer_meta"].get(payer, {})
-            desc     = meta.get("desc", "No description")
-            dt       = meta.get("date", "")
+        for payer, amt, desc, dt in exp["payments"]:
             date_str = f" ({dt})" if dt else ""
             print(f"   {payer} paid ₹{amt:.2f} → {desc}{date_str}")
         print(f"   Participants: {', '.join(exp['participants'])}")
@@ -340,13 +393,13 @@ def main():
     print("⚖  FINAL BALANCES")
     print("=" * 60)
     for p in members:
-        amt = round(balance.get(p, 0), 2)
+        amt = balance.get(p, 0) / 100
         if   amt > 0:  print(f"  {p}: gets ₹{amt:.2f}")
         elif amt < 0:  print(f"  {p}: owes ₹{-amt:.2f}")
         else:          print(f"  {p}: settled up ✅")
 
     print("\n" + "=" * 60)
-    print("💳 SIMPLIFIED TRANSACTIONS (Minimum Transactions)")
+    print("💳 SIMPLIFIED TRANSACTIONS")
     print("=" * 60)
     if transactions:
         for debtor, amt, creditor in transactions:
