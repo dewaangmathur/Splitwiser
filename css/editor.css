@@ -9,7 +9,10 @@
 .guardian-info, .guardian-warning { border-radius: 10px; padding: 10px 14px; margin: 10px 0; background: var(--raised); }
 .guardian-warning { color: var(--owes); }
 .group-header-row, .results-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-.group-header { margin: 0; }
+input.group-header:not([type=checkbox]) { flex: 1; font-size: 21px; font-weight: 650; font-stretch: 125%; letter-spacing: -0.01em; background: none; border-color: transparent; padding-left: 0; text-overflow: ellipsis; }
+input.group-header:not([type=checkbox]):hover { border-bottom-color: var(--field-line); border-radius: 0; }
+input.group-header:not([type=checkbox]):focus { border-color: transparent; border-bottom-color: var(--mark); box-shadow: none; border-radius: 0; }
+input.group-header::placeholder { color: var(--text); }
 .participants-checkboxes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .participants-checkboxes label {
   display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 6px 16px 6px 12px; border-radius: 99px; cursor: pointer;
