@@ -1,6 +1,6 @@
 // The History screen: everything that happened, newest first, grouped by day.
 
-const LOG_TEXT = { created: 'Session created', edited: 'Edited', deleted: 'Session deleted', restored: 'Session restored', reverted: 'Went back to an earlier version', paid: 'Payment ticked', undone: 'Payment undone' };
+const LOG_TEXT = { created: 'Session created', edited: 'Edited', deleted: 'Session deleted', restored: 'Session restored', reverted: 'Went back to an earlier version', paid: 'Payment ticked', undone: 'Payment undone', noted: 'Note on a payment', settled: 'All settled and archived', archived: 'Archived', unarchived: 'Brought back from the archive', combined: 'Sessions combined', uncombined: 'Combined settlement removed', renamed: 'Combined settlement renamed' };
 let logs = null, logsError = '';
 
 async function loadLogs() {
@@ -21,7 +21,7 @@ function dayName(time) {
 
 // "Group 1: Ram paid ₹500.00 for Cab" becomes what it's about and its value
 function splitLine(line) {
-  const m = line.match(/^(.*?) (₹.*)$/) || line.match(/^(Group \d+ split between) (.*)$/) || line.match(/^(Members|Trip date|Name|Description): (.*)$/);
+  const m = line.match(/^(.*?) (₹.*)$/) || line.match(/^(.* split between) (.*)$/) || line.match(/^(Members|Trip date|Name|Description): (.*)$/);
   return m ? { label: m[1], value: m[2] } : { label: line, value: '' };
 }
 
@@ -47,7 +47,7 @@ function logEntryHTML(l, sessionId) {
       <time>${new Date(l.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</time></div>
     ${l.amt ? `<p>${esc(l.from)} to ${esc(l.to)}, <strong>${money(l.amt)}</strong></p>` : ''}
     ${changes.length ? `<ul class="changes">${changes.map(changeHTML).join('')}</ul>` : ''}
-    ${sessionId && l.snapshot && !store.readOnly ? `<button class="quiet-btn" data-act="revert" data-id="${esc(l.id)}">Go back to this version</button>` : ''}
+    ${sessionId && l.snapshot && !isLocked() ? `<button class="quiet-btn" data-act="revert" data-id="${esc(l.id)}">Go back to this version</button>` : ''}
   </li>`;
 }
 

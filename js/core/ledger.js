@@ -11,6 +11,7 @@ function normaliseData(d) {
     members: d.members || '',
     tripDate: d.tripDate || '',
     groups: asList(d.groups).map(g => ({
+      name: g.name || '',
       payments: asList(g.payments).map(p => ({ name: p.name || '', amt: +p.amt || 0, desc: p.desc || '', date: p.date || '' })),
       participants: asList(g.participants)
     })),
@@ -19,6 +20,8 @@ function normaliseData(d) {
     restrictions: asList(d.restrictions).map(r => ({ from: r.from, to: r.to }))
   };
 }
+
+const groupLabel = (g, i) => g.name || `Group ${i + 1}`;
 
 function parsePeople(data) {
   const parsed = parseMembersInput(data.members);
@@ -134,8 +137,8 @@ function describeData(data) {
   if (data.members) lines.push(`Members: ${data.members}`);
   if (data.tripDate) lines.push(`Trip date: ${formatDate(data.tripDate)}`);
   data.groups.forEach((g, i) => {
-    lines.push(`Group ${i + 1} split between ${g.participants.join(', ') || 'nobody'}`);
-    g.payments.forEach(p => { if (p.amt) lines.push(`Group ${i + 1}: ${p.name} paid ${rupees(p.amt)}${note(p)}`); });
+    lines.push(`${groupLabel(g, i)} split between ${g.participants.join(', ') || 'nobody'}`);
+    g.payments.forEach(p => { if (p.amt) lines.push(`${groupLabel(g, i)}: ${p.name} paid ${rupees(p.amt)}${note(p)}`); });
   });
   data.debts.forEach(d => { if (d.amt) lines.push(`${d.from} owes ${d.to} ${rupees(d.amt)}${note(d)}`); });
   data.paid.forEach(d => { if (d.amt) lines.push(`${d.from} already paid ${d.to} ${rupees(d.amt)}${note(d)}`); });

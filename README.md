@@ -1,4 +1,4 @@
-# FairSplit
+# Splitwiserrr
 
 Split group expenses, settle up with a short list of payments, and tick payments off as they happen.
 
@@ -18,7 +18,8 @@ js/app/                Everything around the calculator
   results.js             Results page and copy as text
   export.js              Image and PDF downloads
   effects.js             Money map and animations
-  home.js                Home screen: overview, session cards, combining
+  home.js                Home screen: overview, cards, and lines between them
+  combined.js            Saved combined settlements, All settled, archive
   sessions.js            Autosave, Settle up, People, moving between screens
   theme.js               Light and dark themes (loaded first)
 assets/                Images the page uses

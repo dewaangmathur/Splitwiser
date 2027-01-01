@@ -12,11 +12,15 @@
 
 .sheet .about { font-size: 15.5px; line-height: 1.4; margin: 1px 0 8px; }
 
+.reason { font-size: 17px; margin-top: 5px; overflow-wrap: anywhere; }
+.reason i { color: #8a5a00; }
+
 /* The answer */
 .final-card { background: #fff6d6; border: 3px solid var(--ink); border-radius: 16px; overflow: hidden; }
 .final-card header { display: flex; justify-content: space-between; align-items: center; gap: 18px; background: #ffd95c; padding: 18px 24px; border-bottom: 3px solid var(--ink); }
 .final-card h2 { font-size: 30px; line-height: 1.15; font-weight: 700; }
 .final-card header p { color: var(--ink); overflow-wrap: anywhere; }
+.final-card header .which { font-size: 15px; }
 .final-card header strong { font-size: 25px; white-space: nowrap; }
 .final-card ul { padding: 18px 18px 6px; }
 .final-card h3 { font-size: 17px; padding: 4px 24px 0; }
@@ -67,6 +71,6 @@
 .expense-line .who { margin-top: 0; }
 .money-list li { padding: 9px 0; border-top: 1px solid #dde3c8; }
 .money-list li .who { margin-top: 0; }
-.money-list small { display: block; margin-top: 3px; }
+.money-list span > small { display: block; margin-top: 3px; }
 .money-list .sheet-row strong { font-weight: 600; color: #44686b; }
 .sheet-sum { margin-top: 30px; padding-top: 14px; border-top: 3px solid var(--ink); font-size: 21px; font-weight: 700; }

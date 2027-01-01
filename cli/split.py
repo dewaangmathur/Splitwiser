@@ -280,7 +280,7 @@ def get_already_paid(members):
 # ─────────────────────────────────────────────
 
 def main():
-    print("💰 FairSplit - Smart Group Expense Splitter")
+    print("💰 Splitwiserrr - Smart Group Expense Splitter")
     print("=" * 60)
 
     print("Enter names separated by space or comma.")

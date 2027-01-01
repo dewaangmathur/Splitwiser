@@ -98,7 +98,7 @@ function addGroup() {
   const checkboxesHTML = participantCheckboxesHTML(groupCount, []);
   div.innerHTML = `
     <div class="group-header-row">
-      <h3 class="group-header">Expense Group #${groupCount}</h3>
+      <input class="group-header" id="groupName_${groupCount}" maxlength="60" aria-label="Group name" title="Click to name this group">
       <button onclick="deleteGroup(${groupCount})" class="delete-btn">Delete</button>
     </div>
     <div class="field-head"><span>Split equally between</span>
@@ -110,6 +110,7 @@ function addGroup() {
     <div id="payers_${groupCount}"></div>
   `;
   document.getElementById('groups').appendChild(div);
+  renumberGroups();
   updateParticipants(groupCount);
   updatePayers(groupCount);
 }
@@ -123,7 +124,7 @@ function renumberGroups() {
   let visibleNum = 1;
   for (let i = 1; i <= groupCount; i++) {
     const groupDiv = document.getElementById(`group_${i}`);
-    if (groupDiv) { const hdr=groupDiv.querySelector('.group-header'); if(hdr) hdr.innerHTML=`Expense Group #${visibleNum}`; visibleNum++; }
+    if (groupDiv) { groupDiv.querySelector('.group-header').placeholder=`Expense Group #${visibleNum} (click to name)`; visibleNum++; }
   }
 }
 
@@ -224,7 +225,7 @@ function readGroups() {
         date: document.getElementById(`payerDate_${i}_${j}`).value
       });
     }
-    groups.push({payments,participants:getParticipants(i)});
+    groups.push({name:document.getElementById(`groupName_${i}`).value.trim(),payments,participants:getParticipants(i)});
   }
   return groups;
 }
@@ -271,6 +272,7 @@ function loadSessionData(data) {
   data.groups.forEach(g => {
     addGroup();
     const n=groupCount;
+    document.getElementById(`groupName_${n}`).value=g.name;
     // Payer rows need someone selected to be built, so select everyone first
     const boxes=[...document.querySelectorAll(`#partCheckboxes_${n} input[type=checkbox]`)];
     boxes.forEach(cb=>cb.checked=true);

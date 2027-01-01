@@ -1,13 +1,15 @@
 // Saves to Firebase Realtime Database through its REST API (no SDK or API key needed).
 //
 //   spaces/<spaceId>/live/sessions/<id>   name, description, data, createdAt, updatedAt, rev, deletedAt
-//   spaces/<spaceId>/live/payments/<id>   from, to, amt, at, sessions, undoneAt
+//                                         archivedAt, or kind "combined" with a list of session ids
+//   spaces/<spaceId>/live/payments/<id>   from, to, amt, at, sessions, note, undoneAt
 //   spaces/<spaceId>/logs/<id>            everything that happened, never deleted
 //
 // A space is one person's set of sessions. Its long random id is what keeps it private.
 
 const DB_URL = 'https://splitwiser-bfa89-default-rtdb.firebaseio.com';
 
+// Keys saved in the browser keep the app's first name, "fairsplit". Renaming them would lose everyone's sessions.
 const local = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode: keep going without it */ } },
