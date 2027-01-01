@@ -42,10 +42,10 @@ function moneyMapHTML(plan) {
   const nodes = names.map(n => {
     const { x, y } = spot.get(n), p = plan.people.find(q => q.name === n);
     const kind = p.pays.length && !p.gets.length ? 'owes' : p.gets.length && !p.pays.length ? 'gets' : p.pays.length ? 'both' : 'settled';
-    const label = [...n].length > 12 ? [...n].slice(0, 11).join('') + '…' : n;
+    const most = names.length > 6 ? 12 : 16, label = [...n].length > most ? [...n].slice(0, most - 1).join('') + '…' : n; // more room when there are fewer people
     return `<g class="map-person ${kind}" data-person="${esc(n)}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${R}"/>
       <text class="map-initial" x="${x.toFixed(1)}" y="${(y + 7).toFixed(1)}">${esc([...n][0].toUpperCase())}</text>
-      <text class="map-name" x="${x.toFixed(1)}" y="${(y < cy - 60 ? y - R - 9 : y + R + 18).toFixed(1)}">${esc(label)}</text></g>`;
+      <text class="map-name" x="${x.toFixed(1)}" y="${(y < cy - 20 ? y - R - 9 : y + R + 18).toFixed(1)}">${esc(label)}</text></g>`;
   }).join('');
   const arrow = id => `<marker id="${id}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z"/></marker>`;
   return `<div class="money-map"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Map of who pays whom. The same payments are listed next to it.">

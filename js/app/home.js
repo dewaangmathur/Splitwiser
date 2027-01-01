@@ -28,8 +28,8 @@ function heroHTML(sessions, archived) {
   if (!sessions.length && archived) return `<section class="hero"><div class="hero-text"><h1>All done</h1>
     <p>Nothing is open right now. ${count(archived, 'finished session is', 'finished sessions are')} in Archived.</p><div class="actions">${buttons}</div></div></section>`;
   if (!sessions.length) {
-    const t = (from, to, amt) => ({ from, to, amt }), names = ['Saloni', 'Ram', 'Aman', 'Priya', 'Kabir'];
-    const remaining = [t('Ram', 'Saloni', 900), t('Aman', 'Saloni', 600), t('Priya', 'Kabir', 300)];
+    const t = (from, to, amt) => ({ from, to, amt }), names = ['Clark Kent', 'Bruce Wayne', 'Steve Rogers', 'Tony Stark', 'John Constantine'];
+    const remaining = [t('Bruce Wayne', 'Clark Kent', 900), t('Steve Rogers', 'Clark Kent', 600), t('Tony Stark', 'John Constantine', 300)];
     const sample = { paid: [], remaining, people: names.map(name => ({ name, pays: remaining.filter(r => r.from === name), gets: remaining.filter(r => r.to === name) })) };
     return `<section class="hero"><div class="hero-text">
       <h1>${store.readOnly ? 'Nothing shared yet' : 'Split the costs, skip the maths'}</h1>
