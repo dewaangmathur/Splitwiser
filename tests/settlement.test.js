@@ -65,8 +65,8 @@ test('guardian chains end at the last guardian in any order', () => {
 test('blocked payments are rerouted, also after guardian transfer', () => {
   app.block([['A', 'B']]);
   assert.deepEqual(simple(app.settle({ A: -10000, B: 10000 }, ['A', 'B', 'C'])), [['A', 'C', 100], ['C', 'B', 100]]);
-  const { aggTransactions } = app.aggregateWithGuardians({ A: 0, B: 10000, C: -10000 }, { C: ['A'] }, ['A', 'B', 'C']);
-  assert.ok(!aggTransactions.some(t => t.from === 'A' && t.to === 'B'));
+  const { aggTransactions } = app.aggregateWithGuardians({ A: 0, B: 10000, C: -10000 }, { C: ['A'] }, ['A', 'B', 'C', 'D']);
+  assert.deepEqual(simple(aggTransactions), [['A', 'D', 100], ['D', 'B', 100]]); // not through C, who has a guardian
 });
 
 test('an unavoidable blocked payment is flagged', () => {

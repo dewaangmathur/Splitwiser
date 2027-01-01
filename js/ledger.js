@@ -113,9 +113,11 @@ function buildPlan(sessions, payments) {
 
   const blocked = usable.flatMap(s => s.data.restrictions.map(r => ({ from: canon(r.from), to: canon(r.to) })));
   const people = [...new Set([...names.values()])];
+  // Payments can be rerouted through anyone who doesn't have a guardian in every session they're in
+  const goBetweens = new Set(usable.flatMap(s => { const p = parsePeople(s.data); return p.members.filter(m => !p.guardianMap[m]).map(canon); }));
   const ticks = counted.filter(p => single || (p.sessions.length > 1 && isWhole(p)))
     .map(p => ({ ...p, from: canon(p.from), to: canon(p.to) }));
-  const remaining = remainingPayments(before, after, ticks, blocked, people);
+  const remaining = remainingPayments(before, after, ticks, blocked, [...goBetweens]);
 
   const stats = new Map(people.map(n => [n, { name: n, share: 0, spent: 0, pays: [], gets: [], paid: [], received: [] }]));
   const stat = n => { n = canon(n); if (!stats.has(n)) stats.set(n, { name: n, share: 0, spent: 0, pays: [], gets: [], paid: [], received: [] }); return stats.get(n); };

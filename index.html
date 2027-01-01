@@ -1054,7 +1054,8 @@ function aggregateWithGuardians(balance, guardianMap, allMembers) {
     });
     agg[person]=0;
   }
-  return { aggTransactions: settle(agg, allMembers), notes, aggBalance: agg };
+  // Someone with a guardian doesn't handle money, so payments aren't rerouted through them either
+  return { aggTransactions: settle(agg, allMembers.filter(m => !guardianMap[m])), notes, aggBalance: agg };
 }
 
 // ── Render receipt box ──────────────────────────────────────────

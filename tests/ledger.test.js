@@ -83,6 +83,11 @@ test('a guardian added later takes over only what is still unpaid', () => {
   assert.deepEqual(plan.remaining.map(key), ['B>C:70.00']);
 });
 
+test('payments are never rerouted through someone who has a guardian', () => {
+  const s = session('a', 'A{B} B D E', [group('E', 200, ['D', 'E'])], { restrictions: [{ from: 'D', to: 'E' }] });
+  assert.deepEqual(app.buildPlan([s], []).remaining.map(key), ['D>B:100.00', 'B>E:100.00']);
+});
+
 test('random sessions, ticks, part payments, edits and combinations always settle exactly', () => {
   const names = ['A', 'B', 'C', 'D', 'E'];
   const some = () => { const x = names.filter(() => rnd(2)); return x.length ? x : ['A']; };
