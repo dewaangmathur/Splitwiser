@@ -10,6 +10,8 @@
 .sheet b { font-weight: 650; }
 .sheet section { padding-top: 32px; }
 
+.sheet .about { font-size: 15.5px; line-height: 1.4; margin: 1px 0 8px; }
+
 /* The answer */
 .final-card { background: #fff6d6; border: 3px solid var(--ink); border-radius: 16px; overflow: hidden; }
 .final-card header { display: flex; justify-content: space-between; align-items: center; gap: 18px; background: #ffd95c; padding: 18px 24px; border-bottom: 3px solid var(--ink); }
@@ -20,6 +22,8 @@
 .final-card h3 { font-size: 17px; padding: 4px 24px 0; }
 .final-card h3 + ul { padding-top: 8px; }
 .final-card footer { padding: 4px 24px 16px; font-size: 15px; }
+.sheet .final-card .about { margin: 0; padding: 14px 24px 0; }
+.final-card .about + ul { padding-top: 10px; }
 .final-none { padding: 22px 24px 12px; font-size: 20px; }
 .final-pay { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; background: #fff; border: 1px solid #e6cf85; border-radius: 12px; padding: 12px 14px 12px 20px; margin-bottom: 10px; font-size: 22px; font-weight: 700; }
 .final-from, .final-to { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -55,7 +59,7 @@
 .expense, .money-list { background: #eef8f7; border-radius: 12px; padding: 14px 18px; margin-top: 12px; }
 .expense-line { font-size: 18px; padding: 3px 0; }
 .expense-line strong, .money-list strong { white-space: nowrap; }
-.sheet .expense h4, .sheet .money-list h4 { margin: 0 0 6px; }
+.sheet .expense h4, .sheet .money-list h4 { margin: 0; }
 .money-list { background: #f5f7ee; }
 .expense-split { margin-top: 8px; }
 .who { display: inline-block; background: #fff; border: 1px solid #b4d3d1; border-radius: 8px; padding: 1px 10px; margin: 5px 3px 0 0; font-size: 16px; overflow-wrap: anywhere; }
