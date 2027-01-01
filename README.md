@@ -14,6 +14,7 @@ js/calculator/         The form for one session
   restrictions.js        Payment Restrictions window
 js/app/                Everything around the calculator
   store.js               Firebase: live sync, offline queue, logs
+  account.js             One name and password for the same sessions on every device
   history.js             History screen
   results.js             Results page and copy as text
   export.js              Image and PDF downloads

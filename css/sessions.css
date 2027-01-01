@@ -54,3 +54,8 @@ dialog.modal-box { border: 0; color: var(--text); margin: auto; width: calc(100%
 dialog.modal-box::backdrop { background: rgba(4, 22, 25, 0.75); }
 dialog section { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; }
 dialog section p { color: var(--muted); margin: 0 0 12px; }
+#loginForm { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px 14px; }
+#loginForm button, .login-error { grid-column: 1 / -1; }
+#loginForm button { justify-self: start; }
+dialog section .login-error { color: var(--owes); margin: 0; }
+.login-error:empty { display: none; }

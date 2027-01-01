@@ -34,7 +34,7 @@ function heroHTML(sessions, archived) {
     return `<section class="hero"><div class="hero-text">
       <h1>${store.readOnly ? 'Nothing shared yet' : 'Split the costs, skip the maths'}</h1>
       <p>${store.readOnly ? 'Sessions will show up here once there are some.' : 'Start a session for a trip, a flat or a night out. Add who paid for what, and see who pays whom.'}</p>
-      <div class="actions">${buttons}</div></div>${store.readOnly ? '' : `<div class="hero-map" aria-hidden="true">${moneyMapHTML(sample)}</div>`}</section>`;
+      <div class="actions">${buttons}${store.readOnly ? '' : '<button class="quiet-btn" data-act="links">Open my sessions</button>'}</div></div>${store.readOnly ? '' : `<div class="hero-map" aria-hidden="true">${moneyMapHTML(sample)}</div>`}</section>`;
   }
   const counted = withSettledTogether(sessions), plan = buildPlan(counted, allPayments()); // may include archived ones that were settled together
   const broken = new Set(plan.problems.map(p => p.session.id)), spent = sessions.filter(s => !broken.has(s.id)).reduce((a, s) => a + sessionTotal(s.data), 0);
@@ -112,7 +112,7 @@ function renderHome() {
       ${Object.keys(groups).length > 1 && !picking ? `<div class="filters" role="group" aria-label="Show">${Object.entries(groups).map(([id, [label, list]]) => `<button data-act="filter" data-id="${id}" aria-pressed="${filter === id}">${label} ${list.length}</button>`).join('')}</div>` : ''}
       <div class="actions">
         ${sessions.length > 1 && !picking && filter !== 'archived' ? `<button class="text-btn" data-act="pick">Combine</button>` : ''}
-        ${store.readOnly ? '' : `<button class="text-btn" data-act="links">Links</button>`}
+        ${store.readOnly ? '' : `<button class="text-btn" data-act="links">Sync and share</button>`}
         <a class="text-btn" href="#/history">History</a></div></div>
     <div class="board ${shownCombos.length ? 'has-combos' : ''}">
       <div class="session-grid">${shown.map(x => sessionCardHTML(x.s, x.status, shownCombos.filter(c => c.ids.includes(x.s.id)))).join('') || `<p class="empty">${filter === 'all' && archived.length ? 'Nothing open. Finished sessions are in Archived.' : 'No sessions here.'}</p>`}</div>
@@ -125,7 +125,7 @@ function renderHome() {
     ${deleted.length && !store.readOnly ? `<button class="text-btn" data-act="toggle-deleted">${showDeleted ? 'Hide' : 'Show'} deleted (${deleted.length})</button>
       ${showDeleted ? deleted.map(s => `<div class="deleted-row"><span><strong>${esc(s.name)}</strong><span class="session-meta">Deleted ${when(s.deletedAt)}</span></span>
         <button class="quiet-btn" data-act="restore" data-id="${esc(s.id)}">Restore</button></div>`).join('') : ''}` : ''}
-    ${!sessions.length && !archived.length && !store.readOnly ? '<div class="actions first-links"><button class="text-btn" data-act="links">Links</button><a class="text-btn" href="#/history">History</a></div>' : ''}`);
+    ${!sessions.length && !archived.length && !store.readOnly ? '<div class="actions first-links"><a class="text-btn" href="#/history">History</a></div>' : ''}`);
   drawWires();
 }
 

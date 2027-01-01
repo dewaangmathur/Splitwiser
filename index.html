@@ -101,16 +101,27 @@
 </main>
 
 <dialog id="linksDialog" class="modal-box" aria-labelledby="linksTitle">
-  <div class="modal-title" id="linksTitle">Links to your sessions</div>
+  <div class="modal-title" id="linksTitle">Sync and share</div>
+  <section>
+    <h3>Your phone and laptop</h3>
+    <p id="loginState"></p>
+    <form id="loginForm">
+      <label for="loginName">Name</label><input id="loginName" maxlength="60" autocomplete="username" autocapitalize="none">
+      <label for="loginPassword">Password</label><input id="loginPassword" type="password" maxlength="100" autocomplete="current-password">
+      <p class="login-error" id="loginError" role="alert"></p>
+      <button id="loginButton">Continue</button>
+    </form>
+    <div class="actions" id="loginActions"><button class="quiet-btn" data-act="change-login">Change password</button><button class="quiet-btn" data-act="sign-out">Sign out on this device</button></div>
+  </section>
   <section>
     <h3>For friends</h3>
     <p>They can see all your sessions and results, but get no buttons to edit or tick. Share it only with people you trust.</p>
     <button class="quiet-btn" data-act="share">Copy friends link</button>
   </section>
   <section>
-    <h3>Only for you</h3>
-    <p>Opens your sessions on your other phone or laptop, with full editing. Save it: it's also the only way back if this browser's data is cleared. Anyone who has it can change everything.</p>
-    <button data-act="owner">Copy my private link</button>
+    <h3>Private link, as a backup</h3>
+    <p>Opens your sessions with full editing, even if you forget your password. There's no password reset, so keep it somewhere safe. Anyone who has it can change everything.</p>
+    <button class="quiet-btn" data-act="owner">Copy my private link</button>
   </section>
   <div class="modal-footer"><button class="quiet-btn" data-act="close-links">Close</button></div>
 </dialog>
@@ -147,6 +158,7 @@
 <script src="js/app/combined.js"></script>
 <script src="js/app/home.js"></script>
 <script src="js/app/sessions.js"></script>
+<script src="js/app/account.js"></script>
 
 </body>
 </html>
