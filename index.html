@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" type="image/gif" href="favicon2.png">
+<link rel="icon" type="image/png" href="favicon2.png">
 <title>💰 FairSplit</title>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -306,6 +306,9 @@
     white-space: nowrap;
   }
 
+  .txn-blocked { border-color: #ef4444; background: #fef2f2; flex-wrap: wrap; }
+  .txn-blocked-note { flex-basis: 100%; font-size: 12px; color: #991b1b; }
+
   .receipt-settled {
     text-align: center;
     font-size: 22px;
@@ -324,7 +327,7 @@
     letter-spacing: 0.5px;
   }
 
-  .hidden { display: none; }
+  .hidden { display: none !important; }
   .group-header-row { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
   .receipt-settled-sm { font-size: 17px; }
   .matrix-scroll-wrap { overflow-x: auto; }
@@ -498,6 +501,10 @@
     body { padding: 10px; }
     input, select, button, textarea { width: 100%; font-size: 16px; box-sizing: border-box; }
     button { padding: 14px; font-size: 16px; width: 100%; }
+    input[type=checkbox] { width: auto; }
+    .debt-delete { width: auto; padding: 5px 10px; font-size: 12px; }
+    .debt-card { padding-top: 45px; }
+    .site-nav { margin: -10px -10px 20px -10px; }
     .card { padding: 20px; }
     .participants-checkboxes label { display: block; margin-right: 0; }
     .group-header { font-size: 20px; }
@@ -630,26 +637,35 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
 <script>
+const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const optionsHTML = (names, selected) => names.map(m => `<option value="${esc(m)}" ${m===selected?'selected':''}>${esc(m)}</option>`).join('');
+const toPaise = rupees => Math.round(rupees * 100);
+
 let members = [];
 let guardianMap = {};
 let groupCount = 0;
 let customDebtCount = 0;
-let deletedGroups = new Set();
 let apCounters = { global: 0 };
-let deletedAPs = new Set();
 
 function parseMembersInput(raw) {
   const result = [];
   const rawGuardianMap = {};
-  const tokens = raw.split(/[\s,]+/).filter(Boolean);
-  for (let token of tokens) {
-    if (token.includes('{')) {
-      const [name, rest] = token.split('{');
-      const guardians = rest.replace('}', '').split(',').map(g => g.trim()).filter(Boolean);
-      if (name) { result.push(name); if (guardians.length) rawGuardianMap[name] = guardians; }
-    } else if (token) { result.push(token); }
+  const warnings = [];
+  const opens = (raw.match(/\{/g) || []).length, closed = (raw.match(/\{[^{}]*\}/g) || []).length;
+  if (opens !== closed || opens !== (raw.match(/\}/g) || []).length) {
+    warnings.push('⚠️ Unmatched { or } in the member names — please check the guardian format.');
   }
-  return { members: result, rawGuardianMap };
+  // A name, optionally followed by {guardians}. Commas inside the braces belong to the guardian list.
+  for (const [, name, inner] of raw.matchAll(/([^\s,{}]+)(?:\s*\{([^{}]*)\})?/g)) {
+    if (result.includes(name)) {
+      warnings.push(`⚠️ "${name}" was entered more than once — only the first entry is used. Give people with the same name different labels.`);
+      continue;
+    }
+    result.push(name);
+    const guardians = [...new Set((inner || '').split(/[\s,]+/).filter(Boolean))];
+    if (guardians.length) rawGuardianMap[name] = guardians;
+  }
+  return { members: result, rawGuardianMap, warnings };
 }
 
 function validateGuardians(members, rawGuardianMap) {
@@ -662,32 +678,96 @@ function validateGuardians(members, rawGuardianMap) {
       warnings.push(`⚠️ Guardian name(s) [${invalid.join(', ')}] for "${person}" not found in members — treating "${person}" as a normal member.`);
     } else { guardianMap[person] = guardians; }
   }
+  // Nobody can end up as their own guardian, directly (A{A}) or in a loop (A{B} B{A}).
+  const loops = Object.keys(guardianMap).filter(person => {
+    const seen = new Set(), stack = [...guardianMap[person]];
+    while (stack.length) {
+      const g = stack.pop();
+      if (g === person) return true;
+      if (!seen.has(g)) { seen.add(g); stack.push(...(guardianMap[g] || [])); }
+    }
+    return false;
+  });
+  loops.forEach(person => {
+    warnings.push(`⚠️ "${person}" would end up as their own guardian — treating "${person}" as a normal member.`);
+    delete guardianMap[person];
+  });
   return { guardianMap, warnings };
 }
 
-function splitNames(input) { return input.split(/[,\s]+/).map(n => n.trim()).filter(Boolean); }
 function formatDate(val) { if (!val) return ''; const [y,m,d]=val.split('-'); return `${d}/${m}/${y}`; }
-function todayISO() { return new Date().toISOString().split('T')[0]; }
+function todayISO() { // local date, not UTC
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
 
 function setMembers() {
   const raw = document.getElementById('members').value.trim();
   if (!raw) { alert("Please enter at least one member."); return; }
   const parsed = parseMembersInput(raw);
+  if (!parsed.members.length) { alert("Please enter at least one member."); return; }
+  const inUse = membersInUse();
+  const missing = members.filter(m => inUse.has(m) && !parsed.members.includes(m));
+  if (missing.length) {
+    alert(`${missing.join(', ')} still has entries in an expense group, custom debt or already-paid item. Change those entries first, then remove the member.`);
+    return;
+  }
   const validated = validateGuardians(parsed.members, parsed.rawGuardianMap);
+  const warnings = [...parsed.warnings, ...validated.warnings];
   members = parsed.members;
   guardianMap = validated.guardianMap;
-  restrictions = new Set(); // reset restrictions when members change
-  document.getElementById('restrictionBadge').style.display = 'none';
+  // Keep restrictions between people who are still members
+  restrictions = new Set([...restrictions].filter(k => k.split(KEY_SEP).every(m => members.includes(m))));
+  updateRestrictionBadge();
+  refreshMemberControls();
   document.getElementById('memberCount').innerText = `Members added: ${members.length} → ${members.join(", ")}`;
   const display = document.getElementById('guardianDisplay');
   display.innerHTML = '';
-  if (validated.warnings.length) {
-    validated.warnings.forEach(w => { const d=document.createElement('div'); d.className='guardian-warning'; d.textContent=w; display.appendChild(d); });
-  }
+  warnings.forEach(w => { const d=document.createElement('div'); d.className='guardian-warning'; d.textContent=w; display.appendChild(d); });
   if (Object.keys(guardianMap).length) {
     const d=document.createElement('div'); d.className='guardian-info';
     d.innerHTML=`<strong>🔗 ${Object.keys(guardianMap).length} guardian assignment(s) confirmed.</strong>`; display.appendChild(d);
   }
+}
+
+// Members who can't be dropped without losing something already entered
+function membersInUse() {
+  const used = new Set();
+  for (const g of readGroups()) {
+    g.participants.forEach(p => used.add(p));
+    g.payments.forEach(p => { if (p.amt) used.add(p.name); });
+  }
+  [...readTransfers('debt', customDebtCount), ...readTransfers('ap', apCounters.global)]
+    .forEach(t => { if (t.amt) { used.add(t.from); used.add(t.to); } });
+  return used;
+}
+
+// Bring existing groups, debts and already-paid rows in line with the current member list
+function refreshMemberControls() {
+  for (let i=1; i<=groupCount; i++) {
+    const box = document.getElementById(`partCheckboxes_${i}`);
+    if (!box) continue;
+    box.innerHTML = participantCheckboxesHTML(i, getParticipants(i));
+    updateParticipants(i);
+  }
+  const refresh = (prefix, count) => {
+    for (let i=1; i<=count; i++) for (const side of ['From','To']) {
+      const sel = document.getElementById(`${prefix}${side}_${i}`);
+      if (sel) sel.innerHTML = optionsHTML(members, sel.value);
+    }
+  };
+  refresh('debt', customDebtCount);
+  refresh('ap', apCounters.global);
+}
+
+function getParticipants(groupNum) {
+  return Array.from(document.querySelectorAll(`#partCheckboxes_${groupNum} input[type=checkbox]`)).filter(cb=>cb.checked).map(cb=>cb.value);
+}
+
+function participantCheckboxesHTML(groupNum, checked) {
+  return members.map(m =>
+    `<label><input type="checkbox" class="participantCheckbox" value="${esc(m)}" ${checked.includes(m)?'checked':''} onchange="updateParticipants(${groupNum})"> ${esc(m)}</label>`
+  ).join(' ');
 }
 
 function selectAll(groupNum) {
@@ -703,9 +783,7 @@ function addGroup() {
   const div = document.createElement('div');
   div.className = 'card fade-in';
   div.id = `group_${groupCount}`;
-  const checkboxesHTML = members.map(m =>
-    `<label><input type="checkbox" class="participantCheckbox" value="${m}" onchange="updateParticipants(${groupCount})"> ${m}</label>`
-  ).join(' ');
+  const checkboxesHTML = participantCheckboxesHTML(groupCount, []);
   div.innerHTML = `
     <div class="group-header-row">
       <div class="group-header">🧾 Expense Group #${groupCount}</div>
@@ -725,13 +803,12 @@ function addGroup() {
 
 function deleteGroup(groupNum) {
   const groupDiv = document.getElementById(`group_${groupNum}`);
-  if (groupDiv) { groupDiv.remove(); deletedGroups.add(groupNum); renumberGroups(); }
+  if (groupDiv) { groupDiv.remove(); renumberGroups(); }
 }
 
 function renumberGroups() {
   let visibleNum = 1;
   for (let i = 1; i <= groupCount; i++) {
-    if (deletedGroups.has(i)) continue;
     const groupDiv = document.getElementById(`group_${i}`);
     if (groupDiv) { const hdr=groupDiv.querySelector('.group-header'); if(hdr) hdr.innerHTML=`🧾 Expense Group #${visibleNum}`; visibleNum++; }
   }
@@ -741,7 +818,7 @@ function addAlreadyPaid() {
   if (members.length === 0) { alert("Add members first!"); return; }
   apCounters.global++;
   const apId = apCounters.global;
-  const opts = members.map(m => `<option>${m}</option>`).join('');
+  const opts = optionsHTML(members);
   const div = document.createElement('div');
   div.className = 'debt-card fade-in';
   div.id = `ap_${apId}`;
@@ -749,14 +826,14 @@ function addAlreadyPaid() {
     <button onclick="deleteAlreadyPaid(${apId})" class="debt-delete">🗑️</button>
     <label>From (already paid):</label><select id="apFrom_${apId}">${opts}</select>
     <label>To (received):</label><select id="apTo_${apId}">${opts}</select>
-    ₹<input type="number" id="apAmt_${apId}" min="0" value="0" class="input-short" aria-label="Already paid amount">
+    ₹<input type="number" id="apAmt_${apId}" min="0" step="0.01" value="0" class="input-short" aria-label="Already paid amount">
     <input type="text" id="apDesc_${apId}" placeholder="Description (optional)" class="input-med" aria-label="Description">
     <input type="date" id="apDate_${apId}" value="${todayISO()}" class="input-date-w" aria-label="Payment date">
   `;
   document.getElementById('alreadyPaidList').appendChild(div);
 }
 
-function deleteAlreadyPaid(apId) { const el=document.getElementById(`ap_${apId}`); if(el){el.remove();deletedAPs.add(apId);} }
+function deleteAlreadyPaid(apId) { const el=document.getElementById(`ap_${apId}`); if(el) el.remove(); }
 
 function addCustomDebt() {
   if (members.length === 0) { alert("Add members first!"); return; }
@@ -766,9 +843,9 @@ function addCustomDebt() {
   div.id = `debt_${customDebtCount}`;
   div.innerHTML = `
     <button onclick="deleteDebt(${customDebtCount})" class="debt-delete">🗑️</button>
-    <label>From (owes):</label><select id="debtFrom_${customDebtCount}">${members.map(m=>`<option>${m}</option>`).join("")}</select>
-    <label>To (receives):</label><select id="debtTo_${customDebtCount}">${members.map(m=>`<option>${m}</option>`).join("")}</select>
-    ₹<input type="number" id="debtAmt_${customDebtCount}" min="0" value="0" class="input-short" aria-label="Debt amount">
+    <label>From (owes):</label><select id="debtFrom_${customDebtCount}">${optionsHTML(members)}</select>
+    <label>To (receives):</label><select id="debtTo_${customDebtCount}">${optionsHTML(members)}</select>
+    ₹<input type="number" id="debtAmt_${customDebtCount}" min="0" step="0.01" value="0" class="input-short" aria-label="Debt amount">
     <input type="text" id="debtDesc_${customDebtCount}" placeholder="Description (optional)" class="input-med" aria-label="Description">
     <input type="date" id="debtDate_${customDebtCount}" value="${todayISO()}" class="input-date-w" aria-label="Debt date">
   `;
@@ -778,84 +855,180 @@ function addCustomDebt() {
 function deleteDebt(debtNum) { const el=document.getElementById(`debt_${debtNum}`); if(el) el.remove(); }
 
 function updateParticipants(groupNum) {
-  const checkboxes = document.querySelectorAll(`#partCheckboxes_${groupNum} input[type=checkbox]`);
-  const participants = Array.from(checkboxes).filter(cb=>cb.checked).map(cb=>cb.value);
-  document.getElementById(`participantCount_${groupNum}`).innerText = `Participants: ${participants.join(", ")}`;
+  document.getElementById(`participantCount_${groupNum}`).innerText = `Participants: ${getParticipants(groupNum).join(", ")}`;
   updatePayers(groupNum);
 }
 
 function updatePayers(groupNum) {
-  const n = parseInt(document.getElementById(`num_${groupNum}`).value);
+  const numEl = document.getElementById(`num_${groupNum}`);
+  const n = Math.max(1, parseInt(numEl.value) || 1);
+  numEl.value = n;
   const payerDiv = document.getElementById(`payers_${groupNum}`);
-  const checkboxes = document.querySelectorAll(`#partCheckboxes_${groupNum} input[type=checkbox]`);
-  const participants = Array.from(checkboxes).filter(cb=>cb.checked).map(cb=>cb.value);
-  if (participants.length === 0) { payerDiv.innerHTML=''; return; }
+  const participants = getParticipants(groupNum);
+  // Hide rather than wipe, so entered payments survive "Deselect All"
+  payerDiv.classList.toggle('hidden', participants.length === 0);
+  if (participants.length === 0) return;
   let existingData = [];
-  for (let i=0; i<payerDiv.children.length; i++) {
-    const sel=payerDiv.querySelector(`#payerName_${groupNum}_${i}`);
-    const amt=payerDiv.querySelector(`#payerAmt_${groupNum}_${i}`);
-    const desc=payerDiv.querySelector(`#payerDesc_${groupNum}_${i}`);
-    const dt=payerDiv.querySelector(`#payerDate_${groupNum}_${i}`);
-    if(sel&&amt&&desc) existingData[i]={name:sel.value,amt:amt.value,desc:desc.value,date:dt?dt.value:todayISO()};
+  for (let i=0; document.getElementById(`payerName_${groupNum}_${i}`); i++) {
+    const sel=document.getElementById(`payerName_${groupNum}_${i}`);
+    const amt=document.getElementById(`payerAmt_${groupNum}_${i}`).value;
+    // Only an untouched default payer may follow the participant list
+    const chosen = members.includes(sel.value) && (sel.dataset.chosen==='1' || parseFloat(amt)>0);
+    existingData[i]={
+      name: chosen||participants.includes(sel.value) ? sel.value : participants[0], chosen, amt,
+      desc: document.getElementById(`payerDesc_${groupNum}_${i}`).value,
+      date: document.getElementById(`payerDate_${groupNum}_${i}`).value
+    };
   }
-  payerDiv.innerHTML='';
+  let html='';
   for (let i=0; i<n; i++) {
-    let prev=existingData[i]||{name:participants[0],amt:0,desc:'',date:todayISO()};
-    payerDiv.innerHTML+=`
+    const prev=existingData[i]||{name:participants[0],chosen:false,amt:0,desc:'',date:todayISO()};
+    const others=members.filter(m=>!participants.includes(m));
+    html+=`
       <label>Payer ${i+1}:</label>
-      <select id="payerName_${groupNum}_${i}">${participants.map(m=>`<option ${m===prev.name?'selected':''}>${m}</option>`).join("")}</select>
-      ₹<input type="number" id="payerAmt_${groupNum}_${i}" min="0" value="${prev.amt}" aria-label="Amount paid">
-      Description: <input type="text" id="payerDesc_${groupNum}_${i}" placeholder="What is this payment for?" value="${prev.desc}" class="input-desc" aria-label="Payment description">
-      <input type="date" id="payerDate_${groupNum}_${i}" value="${prev.date}" class="input-date-w" aria-label="Payment date"><br>
+      <select id="payerName_${groupNum}_${i}" data-chosen="${prev.chosen?1:0}" onchange="this.dataset.chosen='1'" aria-label="Payer ${i+1}">${optionsHTML(participants,prev.name)}${others.length?`<optgroup label="Paid, but not in this split">${optionsHTML(others,prev.name)}</optgroup>`:''}</select>
+      ₹<input type="number" id="payerAmt_${groupNum}_${i}" min="0" step="0.01" value="${esc(prev.amt)}" aria-label="Amount paid">
+      Description: <input type="text" id="payerDesc_${groupNum}_${i}" placeholder="What is this payment for?" value="${esc(prev.desc)}" class="input-desc" aria-label="Payment description">
+      <input type="date" id="payerDate_${groupNum}_${i}" value="${esc(prev.date)}" class="input-date-w" aria-label="Payment date"><br>
     `;
   }
+  payerDiv.innerHTML=html;
 }
 
-function minimizeTransactions(expenses, customDebts=[], alreadyPaid=[]) {
-  let balance = {};
+// ── Settlement maths ────────────────────────────────────────────
+// Balances are whole paise that always add up to exactly zero.
+
+function computeBalances(expenses, customDebts=[], alreadyPaid=[]) {
+  const balance = Object.create(null);
+  const add = (p, amt) => { balance[p] = (balance[p] || 0) + amt; };
   expenses.forEach(exp => {
-    const totalAmounts = {};
-    exp.payments.forEach(p => { balance[p.name]=balance[p.name]||0; totalAmounts[p.name]=(totalAmounts[p.name]||0)+p.amt; });
-    const total=exp.payments.reduce((acc,p)=>acc+p.amt,0);
-    const share=total/exp.participants.length;
-    exp.participants.forEach(p => { balance[p]=balance[p]||0; });
-    for (let p of exp.participants) balance[p]+=(totalAmounts[p]||0)-share;
+    const total = exp.payments.reduce((acc,p)=>acc+toPaise(p.amt),0);
+    exp.payments.forEach(p => add(p.name, toPaise(p.amt))); // the payer need not be a participant
+    exp.participants.forEach(p => add(p, -total/exp.participants.length));
   });
-  customDebts.forEach(debt => { balance[debt.from]=(balance[debt.from]||0)-debt.amt; balance[debt.to]=(balance[debt.to]||0)+debt.amt; });
-  alreadyPaid.forEach(ap => { balance[ap.from]=(balance[ap.from]||0)+ap.amt; balance[ap.to]=(balance[ap.to]||0)-ap.amt; });
-  return { transactions: settle(balance), balance };
+  customDebts.forEach(d => { add(d.from, -toPaise(d.amt)); add(d.to, toPaise(d.amt)); });
+  alreadyPaid.forEach(ap => { add(ap.from, toPaise(ap.amt)); add(ap.to, -toPaise(ap.amt)); });
+  return roundToZeroSum(balance);
 }
 
-function settle(balance) {
-  let debtors=Object.entries(balance).filter(([_,a])=>a<-1e-6).map(([p,a])=>[p,-a]).sort((a,b)=>b[1]-a[1]);
-  let creditors=Object.entries(balance).filter(([_,a])=>a>1e-6).map(([p,a])=>[p,a]).sort((a,b)=>b[1]-a[1]);
-  let i=0,j=0,transactions=[];
-  while(i<debtors.length&&j<creditors.length){
-    let s=Math.min(debtors[i][1],creditors[j][1]);
-    transactions.push({from:debtors[i][0],amt:s,to:creditors[j][0]});
-    debtors[i][1]-=s; creditors[j][1]-=s;
-    if(debtors[i][1]<1e-6)i++; if(creditors[j][1]<1e-6)j++;
+// Round to whole paise, giving any leftover paise to whoever lost most by rounding
+function roundToZeroSum(balance) {
+  const rounded = Object.create(null);
+  let leftover = 0;
+  for (const p in balance) { rounded[p] = Math.round(balance[p]) || 0; leftover -= rounded[p]; }
+  const step = Math.sign(leftover);
+  Object.keys(balance)
+    .sort((a,b) => step * ((balance[b]-rounded[b]) - (balance[a]-rounded[a])))
+    .slice(0, Math.abs(leftover))
+    .forEach(p => { rounded[p] += step; });
+  return rounded;
+}
+
+// Settle balances without using blocked payments wherever that is possible.
+// Biggest debtor pays biggest creditor; if that is blocked, the shortest allowed route is used.
+// (Max-flow with BFS: earlier pairings are revised when that lets everyone settle.)
+// Anything that has no allowed route at all comes back marked `blocked: true`.
+function settle(balance, allMembers) {
+  const byAmount = sign => Object.keys(balance).filter(p=>sign*balance[p]>0).sort((a,b)=>sign*(balance[b]-balance[a]));
+  const debtors = byAmount(-1), creditors = byAmount(1);
+  const owes = new Map(debtors.map(p=>[p,-balance[p]])), due = new Map(creditors.map(p=>[p,balance[p]]));
+  const people = [...new Set([...creditors, ...allMembers, ...debtors])];
+  const flow = new Map();
+  const get = (a,b) => flow.get(restrictionKey(a,b)) || 0;
+  const set = (a,b,amt) => { const k=restrictionKey(a,b); if (amt) flow.set(k,amt); else flow.delete(k); };
+  const capacity = (a,b) => isRestricted(a,b) ? get(b,a) : Infinity;
+  const push = (a,b,amt) => { const back=Math.min(amt,get(b,a)); set(b,a,get(b,a)-back); set(a,b,get(a,b)+amt-back); };
+
+  const findRoute = start => {
+    const queue=[[start]], visited=new Set([start]);
+    while (queue.length) {
+      const path=queue.shift(), cur=path[path.length-1];
+      for (const next of people) {
+        if (visited.has(next) || capacity(cur,next)<=0) continue;
+        const route=[...path,next];
+        if (due.get(next)>0) return route;
+        visited.add(next); queue.push(route);
+      }
+    }
+    return null;
+  };
+
+  for (const d of debtors) {
+    let route;
+    while (owes.get(d)>0 && (route=findRoute(d))) {
+      const c=route[route.length-1];
+      let amt=Math.min(owes.get(d),due.get(c));
+      for (let k=0;k<route.length-1;k++) amt=Math.min(amt,capacity(route[k],route[k+1]));
+      for (let k=0;k<route.length-1;k++) push(route[k],route[k+1],amt);
+      owes.set(d,owes.get(d)-amt); due.set(c,due.get(c)-amt);
+    }
+  }
+  removeCycles(flow);
+
+  // List payments so that a go-between receives money before passing it on
+  let pending=[...flow].map(([k,amt])=>{ const [from,to]=k.split(KEY_SEP); return {from,to,amt:amt/100}; });
+  const transactions=[];
+  while (pending.length) {
+    const i=pending.findIndex(t=>!pending.some(o=>o.to===t.from));
+    transactions.push(...pending.splice(i,1));
+  }
+  // No allowed route left for these
+  for (const d of debtors) for (const c of creditors) {
+    const amt=Math.min(owes.get(d),due.get(c));
+    if (amt<=0) continue;
+    transactions.push({from:d,to:c,amt:amt/100,blocked:true});
+    owes.set(d,owes.get(d)-amt); due.set(c,due.get(c)-amt);
   }
   return transactions;
 }
 
-function aggregateWithGuardians(balance, guardianMap) {
+// Drop money that would only travel in a circle
+function removeCycles(flow) {
+  const findCycle = () => {
+    const done=new Set();
+    const visit=(node,path)=>{
+      if (path.includes(node)) return [...path.slice(path.indexOf(node)),node];
+      if (done.has(node)) return null;
+      for (const k of flow.keys()) {
+        const [from,to]=k.split(KEY_SEP);
+        if (from===node) { const c=visit(to,[...path,node]); if (c) return c; }
+      }
+      done.add(node); return null;
+    };
+    for (const k of [...flow.keys()]) { const c=visit(k.split(KEY_SEP)[0],[]); if (c) return c; }
+    return null;
+  };
+  let cycle;
+  while ((cycle=findCycle())) {
+    const keys=cycle.slice(0,-1).map((p,i)=>restrictionKey(p,cycle[i+1]));
+    const amt=Math.min(...keys.map(k=>flow.get(k)));
+    keys.forEach(k=>{ if (flow.get(k)===amt) flow.delete(k); else flow.set(k,flow.get(k)-amt); });
+  }
+}
+
+function aggregateWithGuardians(balance, guardianMap, allMembers) {
   const notes = [];
-  const agg = Object.fromEntries(Object.entries(balance).map(([k,v])=>[k,Math.round(v*100)/100]));
-  for (const [person, guardians] of Object.entries(guardianMap)) {
-    const personBal = Math.round((agg[person]||0)*100)/100;
-    if (Math.abs(personBal)<1e-6) { notes.push({type:'info',text:`✅ ${person} was already settled — no transfer needed.`}); continue; }
-    const perGuardian=Math.round((personBal/guardians.length)*100)/100;
-    const remainder=Math.round((personBal-perGuardian*guardians.length)*100)/100;
+  const agg = Object.assign(Object.create(null), balance);
+  // Handle a guardian who is themselves guarded only after everyone they cover
+  const todo = new Set(Object.keys(guardianMap));
+  while (todo.size) {
+    const person = [...todo].find(p => ![...todo].some(q => guardianMap[q].includes(p)));
+    todo.delete(person);
+    const guardians = guardianMap[person];
+    const personBal = agg[person] || 0;
+    if (!personBal) { notes.push({type:'info',text:`✅ ${person} was already settled — no transfer needed.`}); continue; }
+    const each = Math.trunc(personBal/guardians.length), extra = Math.abs(personBal % guardians.length);
     guardians.forEach((guardian,idx)=>{
-      const portion=Math.round((perGuardian+(idx===0?remainder:0))*100)/100;
-      agg[guardian]=Math.round(((agg[guardian]||0)+portion)*100)/100;
-      if(personBal>0) notes.push({type:'credit',text:`💚 ${guardian} receives ₹${Math.abs(portion).toFixed(2)} on behalf of ${person}`});
-      else notes.push({type:'debit',text:`💸 ${guardian} pays ₹${Math.abs(portion).toFixed(2)} on behalf of ${person}`});
+      const portion = each + (idx<extra ? Math.sign(personBal) : 0);
+      if (!portion) return;
+      agg[guardian] = (agg[guardian]||0) + portion;
+      const shown = (Math.abs(portion)/100).toFixed(2);
+      if(personBal>0) notes.push({type:'credit',text:`💚 ${guardian} receives ₹${shown} on behalf of ${person}`});
+      else notes.push({type:'debit',text:`💸 ${guardian} pays ₹${shown} on behalf of ${person}`});
     });
     agg[person]=0;
   }
-  return { aggTransactions: settle(agg), notes, aggBalance: agg };
+  return { aggTransactions: settle(agg, allMembers), notes, aggBalance: agg };
 }
 
 // ── Render receipt box ──────────────────────────────────────────
@@ -882,11 +1055,11 @@ function renderReceipt(transactions, aggTransactions, hasGuardians) {
     txnDiv.innerHTML = colLabels;
     transactions.forEach(t => {
       txnDiv.innerHTML += `
-        <div class="txn-row">
-          <span class="txn-from">${t.from}</span>
+        <div class="txn-row ${t.blocked?'txn-blocked':''}">
+          <span class="txn-from">${esc(t.from)}</span>
           <span class="txn-arrow">→</span>
-          <span class="txn-to">${t.to}</span>
-          <span class="txn-amt">₹${t.amt.toFixed(2)}</span>
+          <span class="txn-to">${esc(t.to)}</span>
+          <span class="txn-amt">₹${t.amt.toFixed(2)}</span>${t.blocked?'<span class="txn-blocked-note">🚫 You blocked this payment, but no allowed route exists.</span>':''}
         </div>`;
     });
   }
@@ -899,11 +1072,11 @@ function renderReceipt(transactions, aggTransactions, hasGuardians) {
       aggDiv.innerHTML = colLabels;
       aggTransactions.forEach(t => {
         aggDiv.innerHTML += `
-          <div class="txn-row agg-txn-row">
-            <span class="txn-from">${t.from}</span>
+          <div class="txn-row agg-txn-row ${t.blocked?'txn-blocked':''}">
+            <span class="txn-from">${esc(t.from)}</span>
             <span class="txn-arrow">→</span>
-            <span class="txn-to">${t.to}</span>
-            <span class="txn-amt">₹${t.amt.toFixed(2)}</span>
+            <span class="txn-to">${esc(t.to)}</span>
+            <span class="txn-amt">₹${t.amt.toFixed(2)}</span>${t.blocked?'<span class="txn-blocked-note">🚫 You blocked this payment, but no allowed route exists.</span>':''}
           </div>`;
       });
     }
@@ -914,74 +1087,79 @@ function renderReceipt(transactions, aggTransactions, hasGuardians) {
   wrap.style.display = 'block';
 }
 
-function compute() {
-  const tripDate = formatDate(document.getElementById('tripDate').value);
-  let expenses = [];
-
+function readGroups() {
+  const groups=[];
   for (let i=1; i<=groupCount; i++) {
-    if (deletedGroups.has(i)) continue;
-    const checkboxes=document.querySelectorAll(`#partCheckboxes_${i} input[type=checkbox]`);
-    const participants=Array.from(checkboxes).filter(cb=>cb.checked).map(cb=>cb.value);
-    if (participants.length===0) continue;
-    const num=parseInt(document.getElementById(`num_${i}`).value);
+    if (!document.getElementById(`group_${i}`)) continue;
     const payments=[];
-    for (let j=0;j<num;j++) {
-      const name=document.getElementById(`payerName_${i}_${j}`).value;
-      const amt=parseFloat(document.getElementById(`payerAmt_${i}_${j}`).value)||0;
-      const desc=document.getElementById(`payerDesc_${i}_${j}`).value.trim()||"No description";
-      const date=formatDate(document.getElementById(`payerDate_${i}_${j}`).value);
-      payments.push({name,amt,desc,date});
+    for (let j=0; document.getElementById(`payerName_${i}_${j}`); j++) {
+      payments.push({
+        name: document.getElementById(`payerName_${i}_${j}`).value,
+        amt: parseFloat(document.getElementById(`payerAmt_${i}_${j}`).value)||0,
+        desc: document.getElementById(`payerDesc_${i}_${j}`).value.trim()||"No description",
+        date: formatDate(document.getElementById(`payerDate_${i}_${j}`).value)
+      });
     }
-    expenses.push({payments,participants,groupIndex:i});
+    groups.push({payments,participants:getParticipants(i)});
   }
+  return groups;
+}
 
-  let customDebts=[];
-  for (let i=1;i<=customDebtCount;i++) {
-    const fromEl=document.getElementById(`debtFrom_${i}`);
+// prefix: 'debt' (custom debts) or 'ap' (already paid)
+function readTransfers(prefix, count) {
+  const rows=[];
+  for (let i=1;i<=count;i++) {
+    const fromEl=document.getElementById(`${prefix}From_${i}`);
     if(!fromEl) continue;
-    const from=fromEl.value,to=document.getElementById(`debtTo_${i}`).value;
-    const amt=parseFloat(document.getElementById(`debtAmt_${i}`).value)||0;
-    const desc=document.getElementById(`debtDesc_${i}`).value.trim();
-    const date=formatDate(document.getElementById(`debtDate_${i}`).value);
-    if(amt>0&&from!==to) customDebts.push({from,to,amt,desc,date});
+    rows.push({
+      from: fromEl.value, to: document.getElementById(`${prefix}To_${i}`).value,
+      amt: parseFloat(document.getElementById(`${prefix}Amt_${i}`).value)||0,
+      desc: document.getElementById(`${prefix}Desc_${i}`).value.trim(),
+      date: formatDate(document.getElementById(`${prefix}Date_${i}`).value)
+    });
   }
+  return rows;
+}
 
-  let allAlreadyPaid=[];
-  for (let i=1;i<=apCounters.global;i++) {
-    if(deletedAPs.has(i)) continue;
-    const fromEl=document.getElementById(`apFrom_${i}`);
-    if(!fromEl) continue;
-    const from=fromEl.value,to=document.getElementById(`apTo_${i}`).value;
-    const amt=parseFloat(document.getElementById(`apAmt_${i}`).value)||0;
-    const desc=document.getElementById(`apDesc_${i}`).value.trim();
-    const date=formatDate(document.getElementById(`apDate_${i}`).value);
-    if(amt>0&&from!==to) allAlreadyPaid.push({from,to,amt,desc:desc||'Already paid',date});
-  }
+// Anything that would otherwise be dropped or miscounted without the user noticing
+function findInputProblems(groups, customDebts, alreadyPaid) {
+  const problems=[];
+  groups.forEach((g,i) => {
+    if (g.payments.some(p=>p.amt<0)) problems.push(`Expense Group #${i+1}: amounts can't be negative.`);
+    if (!g.participants.length && g.payments.some(p=>p.amt)) problems.push(`Expense Group #${i+1}: has a payment but no participants selected.`);
+  });
+  for (const [label, rows] of [['Custom debt',customDebts],['Already paid',alreadyPaid]]) rows.forEach((r,i) => {
+    if (r.amt<0) problems.push(`${label} entry ${i+1}: amount can't be negative.`);
+    if (r.amt && r.from===r.to) problems.push(`${label} entry ${i+1}: "From" and "To" are both ${r.from}.`);
+  });
+  return problems;
+}
+
+function compute() {
+  if (members.length === 0) { alert("Add members first!"); return; }
+  const tripDate = formatDate(document.getElementById('tripDate').value);
+  const groups = readGroups();
+  const debtRows = readTransfers('debt', customDebtCount);
+  const paidRows = readTransfers('ap', apCounters.global);
+  const problems = findInputProblems(groups, debtRows, paidRows);
+  if (problems.length) { alert("Please fix these first:\n\n• " + problems.join("\n• ")); return; }
+  const expenses = groups.filter(g=>g.participants.length);
+  const customDebts = debtRows.filter(d=>d.amt);
+  const allAlreadyPaid = paidRows.filter(d=>d.amt);
 
   let out="";
   if(tripDate) out+=`📅 Trip / Group Date: ${tripDate}\n${'─'.repeat(38)}\n\n`;
 
-  let visibleNum=1;
-  for (let i=1;i<=groupCount;i++) {
-    if(deletedGroups.has(i)) continue;
-    const checkboxes=document.querySelectorAll(`#partCheckboxes_${i} input[type=checkbox]`);
-    const participants=Array.from(checkboxes).filter(cb=>cb.checked).map(cb=>cb.value);
-    if(participants.length===0) continue;
-    const num=parseInt(document.getElementById(`num_${i}`).value);
-    out+=`💡 Group #${visibleNum}\n`;
-    for(let j=0;j<num;j++){
-      const name=document.getElementById(`payerName_${i}_${j}`).value;
-      const amt=parseFloat(document.getElementById(`payerAmt_${i}_${j}`).value)||0;
-      const desc=document.getElementById(`payerDesc_${i}_${j}`).value.trim()||"No description";
-      const date=formatDate(document.getElementById(`payerDate_${i}_${j}`).value);
-      out+=`   ${name} paid ₹${amt.toFixed(2)} → ${desc}`; if(date) out+=` (${date})`; out+=`\n`;
-    }
-    out+=`   Participants: ${participants.join(", ")}\n\n`; visibleNum++;
-  }
+  groups.forEach((g,i)=>{
+    if(!g.participants.length) return;
+    out+=`💡 Group #${i+1}\n`;
+    g.payments.forEach(p=>{ out+=`   ${p.name} paid ₹${p.amt.toFixed(2)} → ${p.desc}`; if(p.date) out+=` (${p.date})`; out+=`\n`; });
+    out+=`   Participants: ${g.participants.join(", ")}\n\n`;
+  });
 
   if(allAlreadyPaid.length>0){
     out+="✅ Already Paid:\n";
-    allAlreadyPaid.forEach(ap=>{out+=`   ${ap.from} → ${ap.to}: ₹${ap.amt.toFixed(2)}`; if(ap.desc&&ap.desc!=='Already paid') out+=` (${ap.desc})`; if(ap.date) out+=` (${ap.date})`; out+=`\n`;});
+    allAlreadyPaid.forEach(ap=>{out+=`   ${ap.from} → ${ap.to}: ₹${ap.amt.toFixed(2)}`; if(ap.desc) out+=` (${ap.desc})`; if(ap.date) out+=` (${ap.date})`; out+=`\n`;});
     out+=`\n`;
   }
 
@@ -991,28 +1169,29 @@ function compute() {
     out+="\n";
   }
 
-  const { transactions: rawTransactions, balance } = minimizeTransactions(expenses, customDebts, allAlreadyPaid);
-  const transactions = settleWithRestrictions(balance, members);
+  const balance = computeBalances(expenses, customDebts, allAlreadyPaid);
+  const transactions = settle(balance, members);
+  const txnLine = t => `   ${t.from} pays ₹${t.amt.toFixed(2)} to ${t.to}${t.blocked?'  ⚠️ blocked, but no allowed route exists':''}\n`;
   const restrictionsActive = restrictions.size > 0;
 
   out+="⚖ Final Balances:\n";
   members.forEach(p=>{
-    const raw=balance[p]||0; const amt=Math.round(raw*100)/100;
-    if(amt>0.005) out+=`   ${p}: gets ₹${amt.toFixed(2)}\n`;
-    else if(amt<-0.005) out+=`   ${p}: owes ₹${(-amt).toFixed(2)}\n`;
+    const amt=(balance[p]||0)/100;
+    if(amt>0) out+=`   ${p}: gets ₹${amt.toFixed(2)}\n`;
+    else if(amt<0) out+=`   ${p}: owes ₹${(-amt).toFixed(2)}\n`;
     else out+=`   ${p}: settled up ✅\n`;
   });
 
   out+=`\n💳 Simplified Transactions${restrictionsActive?' (with payment restrictions)':''}:\n`;
-  if(transactions.length===0) out+="   All settled up! 🎉";
-  else transactions.forEach(t=>out+=`   ${t.from} pays ₹${t.amt.toFixed(2)} to ${t.to}\n`);
-  if(restrictionsActive) out+=`   (🚫 ${restrictions.size} restriction(s) applied — payments rerouted via intermediaries)\n`;
+  if(transactions.length===0) out+="   All settled up! 🎉\n";
+  else transactions.forEach(t=>out+=txnLine(t));
+  if(restrictionsActive) out+=`   (🚫 ${restrictions.size} restriction(s) applied)\n`;
 
   let aggTransactions = [];
   const hasGuardians = Object.keys(guardianMap).length > 0;
 
   if(hasGuardians){
-    const result = aggregateWithGuardians(balance, guardianMap);
+    const result = aggregateWithGuardians(balance, guardianMap, members);
     aggTransactions = result.aggTransactions;
     const { notes } = result;
     out+=`\n${'─'.repeat(38)}\n`;
@@ -1021,21 +1200,23 @@ function compute() {
     if(notes.length) notes.forEach(n=>out+=`   ${n.text}\n`); else out+="   (no transfers needed)\n";
     out+="\n💳 Aggregated Simplified Transactions:\n";
     if(aggTransactions.length===0) out+="   All settled up! 🎉";
-    else aggTransactions.forEach(t=>out+=`   ${t.from} pays ₹${t.amt.toFixed(2)} to ${t.to}\n`);
+    else aggTransactions.forEach(t=>out+=txnLine(t));
   }
 
   document.getElementById("output").innerText = out;
-  document.querySelector('.receipt-banner-sub').textContent = restrictionsActive
-    ? `🚫 Rerouted via payment restrictions`
+  document.querySelector('.receipt-banner-sub').textContent = [...transactions, ...aggTransactions].some(t=>t.blocked)
+    ? `⚠️ Some blocked payments have no allowed route`
+    : restrictionsActive ? `🚫 Payment restrictions applied`
     : `What everyone actually needs to pay`;
   renderReceipt(transactions, aggTransactions, hasGuardians);
 }
 
 // ── Payment Restrictions ────────────────────────────────────────
 
-let restrictions = new Set(); // Set of "A|B" meaning A cannot pay B
+const KEY_SEP = ' '; // names can't contain spaces, so keys are never ambiguous
+let restrictions = new Set(); // Set of "A B" meaning A cannot pay B
 
-function restrictionKey(a, b) { return `${a}|${b}`; }
+function restrictionKey(a, b) { return a + KEY_SEP + b; }
 function isRestricted(a, b) { return restrictions.has(restrictionKey(a, b)); }
 
 function openRestrictionsModal() {
@@ -1055,18 +1236,18 @@ function handleModalOverlayClick(e) {
 function buildMatrix() {
   const wrap = document.getElementById('restrictionMatrixWrap');
   let html = '<table class="restriction-matrix"><thead><tr><th>Pays ↓ &nbsp; Receives →</th>';
-  members.forEach(m => { html += `<th>${m}</th>`; });
+  members.forEach(m => { html += `<th>${esc(m)}</th>`; });
   html += '</tr></thead><tbody>';
 
-  members.forEach(from => {
-    html += `<tr><td>${from}</td>`;
-    members.forEach(to => {
+  members.forEach((from, r) => {
+    html += `<tr><td>${esc(from)}</td>`;
+    members.forEach((to, c) => {
       if (from === to) {
         html += `<td class="cell-self">—</td>`;
       } else {
         const key = restrictionKey(from, to);
         const checked = restrictions.has(key) ? 'checked' : '';
-        html += `<td><input type="checkbox" ${checked} aria-label="Block ${from} paying ${to}" id="r_${from}_${to}" onchange="updateRestrictionNote()"></td>`;
+        html += `<td><input type="checkbox" ${checked} aria-label="Block ${esc(from)} paying ${esc(to)}" id="r_${r}_${c}" onchange="updateRestrictionNote()"></td>`;
       }
     });
     html += '</tr>';
@@ -1081,15 +1262,15 @@ function updateRestrictionNote() {
   const blocked = getCheckedRestrictions();
   if (blocked.length === 0) { note.classList.add('hidden'); return; }
   note.classList.remove('hidden');
-  note.innerHTML = `⚠️ <strong>${blocked.length} restriction(s) active.</strong> The engine will reroute payments through intermediaries. If no valid route exists, the original path is used as fallback.`;
+  note.innerHTML = `⚠️ <strong>${blocked.length} restriction(s) active.</strong> The engine will reroute payments through intermediaries. If no valid route exists, the blocked payment is shown with a warning.`;
 }
 
 function getCheckedRestrictions() {
   const blocked = [];
-  members.forEach(from => {
-    members.forEach(to => {
+  members.forEach((from, r) => {
+    members.forEach((to, c) => {
       if (from === to) return;
-      const cb = document.getElementById(`r_${from}_${to}`);
+      const cb = document.getElementById(`r_${r}_${c}`);
       if (cb && cb.checked) blocked.push(restrictionKey(from, to));
     });
   });
@@ -1098,107 +1279,35 @@ function getCheckedRestrictions() {
 
 function saveRestrictions() {
   restrictions = new Set(getCheckedRestrictions());
-  // Update badge
-  const badge = document.getElementById('restrictionBadge');
-  if (restrictions.size > 0) {
-    badge.textContent = restrictions.size;
-    badge.classList.remove('hidden');
-  } else {
-    badge.classList.add('hidden');
-  }
+  updateRestrictionBadge();
   closeRestrictionsModal();
+  // Don't leave results on screen that ignore the new restrictions
+  if (document.getElementById('output').innerText.trim()) compute();
 }
 
-// ── Constrained Settlement Algorithm ───────────────────────────
-// When a direct A→B payment is blocked, find a route A→X→B through an intermediary.
-// Uses BFS to find shortest allowed path, then chains the payments.
-
-function findPath(from, to, allMembers) {
-  // BFS: find shortest path from 'from' to 'to' respecting restrictions
-  if (!isRestricted(from, to)) return [from, to]; // direct allowed
-
-  const queue = [[from, [from]]];
-  const visited = new Set([from]);
-
-  while (queue.length) {
-    const [cur, path] = queue.shift();
-    for (const next of allMembers) {
-      if (next === cur || visited.has(next)) continue;
-      if (isRestricted(cur, next)) continue;
-      const newPath = [...path, next];
-      if (next === to) return newPath;
-      visited.add(next);
-      queue.push([next, newPath]);
-    }
-  }
-  return [from, to]; // fallback: no route found, use direct
-}
-
-function settleWithRestrictions(balance, allMembers) {
-  if (restrictions.size === 0) return settle(balance); // no restrictions, normal settle
-
-  let debtors   = Object.entries(balance).filter(([_,a])=>a<-1e-6).map(([p,a])=>[p,-a]).sort((a,b)=>b[1]-a[1]);
-  let creditors = Object.entries(balance).filter(([_,a])=>a>1e-6).map(([p,a])=>[p,a]).sort((a,b)=>b[1]-a[1]);
-
-  // Build adjusted balance including intermediary flows
-  const flow = {}; // { "A|B": amount } — net flow from A to B
-  const addFlow = (from, to, amt) => {
-    const k = restrictionKey(from, to);
-    flow[k] = (flow[k] || 0) + amt;
-  };
-
-  let i = 0, j = 0;
-  // Work on copies
-  debtors   = debtors.map(d=>[...d]);
-  creditors = creditors.map(c=>[...c]);
-
-  while (i < debtors.length && j < creditors.length) {
-    const s = Math.round(Math.min(debtors[i][1], creditors[j][1]) * 100) / 100;
-    if (s > 0) {
-      const path = findPath(debtors[i][0], creditors[j][0], allMembers);
-      // Chain the payment along the path
-      for (let k = 0; k < path.length - 1; k++) {
-        addFlow(path[k], path[k+1], s);
-      }
-    }
-    debtors[i][1]   = Math.round((debtors[i][1]   - s) * 100) / 100;
-    creditors[j][1] = Math.round((creditors[j][1] - s) * 100) / 100;
-    if (debtors[i][1]   < 1e-6) i++;
-    if (creditors[j][1] < 1e-6) j++;
-  }
-
-  // Convert flow map to transaction list, netting out any A→B and B→A
-  const txnMap = {};
-  for (const [key, amt] of Object.entries(flow)) {
-    const [from, to] = key.split('|');
-    const rev = restrictionKey(to, from);
-    if (txnMap[rev]) {
-      // Net off
-      if (txnMap[rev] > amt) { txnMap[rev] = Math.round((txnMap[rev] - amt)*100)/100; }
-      else if (txnMap[rev] < amt) { txnMap[key] = Math.round((amt - txnMap[rev])*100)/100; delete txnMap[rev]; }
-      else { delete txnMap[rev]; }
-    } else {
-      txnMap[key] = (txnMap[key] || 0) + amt;
-      txnMap[key] = Math.round(txnMap[key]*100)/100;
-    }
-  }
-
-  return Object.entries(txnMap)
-    .filter(([_, a]) => a > 1e-6)
-    .map(([key, amt]) => { const [from, to] = key.split('|'); return {from, amt, to}; });
+function updateRestrictionBadge() {
+  const badge = document.getElementById('restrictionBadge');
+  badge.textContent = restrictions.size;
+  badge.classList.toggle('hidden', restrictions.size === 0);
 }
 
 function copyText() {
   const text=document.getElementById('output').innerText;
   if(!text.trim()){alert("Compute settlements first!");return;}
-  const btn=document.getElementById('copyBtn'); const orig=btn.innerText;
-  navigator.clipboard.writeText(text).then(()=>{btn.innerText='✅ Copied!';setTimeout(()=>btn.innerText=orig,2000);})
-  .catch(()=>{const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);btn.innerText='✅ Copied!';setTimeout(()=>btn.innerText=orig,2000);});
+  const btn=document.getElementById('copyBtn');
+  const done=()=>{btn.innerText='✅ Copied!';setTimeout(()=>btn.innerText='📋 Copy as Text',2000);};
+  const fallback=()=>{
+    const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();
+    const ok=document.execCommand('copy');document.body.removeChild(ta);
+    if(ok) done(); else alert("Couldn't copy. Please select the text and copy it manually.");
+  };
+  if(navigator.clipboard) navigator.clipboard.writeText(text).then(done,fallback); else fallback();
 }
 
 function downloadImage() {
   const output=document.getElementById('output');
   if(!output.innerText.trim()){alert("Compute settlements first!");return;}
+  if(typeof html2canvas==='undefined'){alert("Image download isn't available right now. Try Copy as Text instead.");return;}
   const btn=document.getElementById('dlBtn'); const orig=btn.innerText;
   btn.innerText='⏳ Generating...'; btn.disabled=true;
   document.getElementById('resultActions').style.visibility='hidden';
