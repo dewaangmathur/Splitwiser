@@ -1,0 +1,28 @@
+{
+  "rules": {
+    "spaces": {
+      "$space": {
+        ".read": "$space.length >= 20",
+        "live": {
+          "sessions": {
+            "$id": {
+              ".write": "$space.length >= 20 && newData.exists()",
+              ".validate": "newData.child('name').isString() && newData.child('name').val().length <= 200 && newData.child('createdAt').isNumber()"
+            }
+          },
+          "payments": {
+            "$id": {
+              ".write": "$space.length >= 20 && newData.exists()",
+              ".validate": "newData.child('from').isString() && newData.child('to').isString() && newData.child('amt').isNumber() && newData.child('amt').val() > 0"
+            }
+          }
+        },
+        "logs": {
+          "$id": {
+            ".write": "$space.length >= 20 && newData.exists() && (!data.exists() || data.child('serverAt').val() > now - 600000)"
+          }
+        }
+      }
+    }
+  }
+}
