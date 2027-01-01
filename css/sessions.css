@@ -11,6 +11,10 @@
 .tab:hover { color: var(--text); }
 .tab.active { color: var(--text); border-color: var(--mark); }
 
+/* Archived */
+.archived-banner { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; background: var(--raised); border-radius: 12px; padding: 12px 18px; margin-bottom: 18px; }
+.session-head .section-hint { margin-bottom: 0; }
+
 /* People */
 .people-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
 .person { margin: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }

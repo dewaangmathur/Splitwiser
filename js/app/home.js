@@ -7,15 +7,26 @@ let homeSeen = false; // the coins fill up when you arrive, not on every redraw
 function sessionStatus(session) {
   const plan = buildPlan([session], allPayments()), paid = plan.paid.reduce((a, p) => a + p.amt, 0);
   if (plan.problems.length) return { part: 0, text: 'Needs fixing', kind: 'warn' };
-  if (plan.notCounted.length) return { part: 0, text: 'In a combined settlement', kind: '' };
+  if (plan.notCounted.length) {
+    const together = comboStatus(withSettledTogether([session]));
+    return together.kind === 'done' ? { ...together, text: 'Settled together' } : { ...together, text: 'In a combined settlement', kind: '' };
+  }
   if (!plan.total && !plan.remaining.length && !plan.paid.length) return { part: 0, text: 'No expenses yet', kind: '' };
   return plan.remaining.length ? { part: paid / (paid + plan.left), text: `${shortMoney(plan.left)} left`, kind: 'due' } : { part: 1, text: 'All settled', kind: 'done' };
 }
 
+function comboStatus(sessions) {
+  const plan = buildPlan(sessions, allPayments()), paid = plan.paid.reduce((a, p) => a + p.amt, 0);
+  if (plan.problems.length) return { part: 0, text: 'Needs fixing', kind: 'warn' };
+  return plan.left ? { part: paid / (paid + plan.left), text: `${shortMoney(plan.left)} left`, kind: 'due' } : { part: 1, text: 'All settled', kind: 'done' };
+}
+
 const count = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
-function heroHTML(sessions) {
+function heroHTML(sessions, archived) {
   const buttons = store.readOnly ? '' : `<button data-act="new">New session</button>`;
+  if (!sessions.length && archived) return `<section class="hero"><div class="hero-text"><h1>All done</h1>
+    <p>Nothing is open right now. ${count(archived, 'finished session is', 'finished sessions are')} in Archived.</p><div class="actions">${buttons}</div></div></section>`;
   if (!sessions.length) {
     const t = (from, to, amt) => ({ from, to, amt }), names = ['Saloni', 'Ram', 'Aman', 'Priya', 'Kabir'];
     const remaining = [t('Ram', 'Saloni', 900), t('Aman', 'Saloni', 600), t('Priya', 'Kabir', 300)];
@@ -25,17 +36,18 @@ function heroHTML(sessions) {
       <p>${store.readOnly ? 'Sessions will show up here once there are some.' : 'Start a session for a trip, a flat or a night out. Add who paid for what, and see who pays whom.'}</p>
       <div class="actions">${buttons}</div></div>${store.readOnly ? '' : `<div class="hero-map" aria-hidden="true">${moneyMapHTML(sample)}</div>`}</section>`;
   }
-  const plan = buildPlan(sessions, allPayments());
+  const counted = withSettledTogether(sessions), plan = buildPlan(counted, allPayments()); // may include archived ones that were settled together
+  const broken = new Set(plan.problems.map(p => p.session.id)), spent = sessions.filter(s => !broken.has(s.id)).reduce((a, s) => a + sessionTotal(s.data), 0);
   const title = plan.left ? `${shortMoney(plan.left)} left to settle` : plan.total ? "Everyone's settled" : 'Nothing to settle yet';
-  const facts = `${count(sessions.length, 'session')}, ${count(plan.people.length, 'person', 'people')}, ${shortMoney(paise(plan.total))} spent.`;
+  const facts = `${count(sessions.length, 'session')}, ${count(plan.people.length, 'person', 'people')}, ${shortMoney(paise(spent))} spent.`;
   const together = sessions.length > 1 && plan.left ? ` Settled together, that's ${count(plan.remaining.length, 'payment')}.` : '';
-  const skipped = new Set(plan.problems.map(p => p.session.id)).size;
+  const skipped = broken.size;
   const map = moneyMapHTML(plan);
   return `<section class="hero"><div class="hero-text">
     <h1>${title}</h1>
     <p>${facts}${together}${skipped ? ` ${count(skipped, 'session needs', 'sessions need')} fixing and ${skipped === 1 ? "isn't" : "aren't"} counted.` : ''}</p>
     <div class="actions">${buttons}
-      ${sessions.length > 1 && plan.left ? `<a class="button quiet" href="#/combine/${sessions.map(s => esc(s.id)).join(',')}/settle">Settle everything together</a>` : ''}</div>
+      ${sessions.length > 1 && plan.left ? `<a class="button quiet" href="#/combine/${counted.map(s => esc(s.id)).join(',')}/settle">Settle everything together</a>` : ''}</div>
   </div>${map ? `<div class="hero-map">${map}</div>` : ''}</section>`;
 }
 
@@ -44,17 +56,32 @@ function facesHTML(names) {
   return `<span class="faces" aria-hidden="true">${shown.map(n => `<span class="face tint-${[...n.toLowerCase()].reduce((a, c) => a + c.codePointAt(0), 0) % 4}">${esc([...n][0].toUpperCase())}</span>`).join('')}${names.length > shown.length ? `<span class="face more">+${names.length - shown.length}</span>` : ''}</span>`;
 }
 
-function sessionCardHTML(s, status) {
+function sessionCardHTML(s, status, combos) {
   const names = parsePeople(s.data).members, id = esc(s.id), on = picked.has(s.id);
-  return `<article class="session-card ${on ? 'picked' : ''}">
+  return `<article class="session-card ${on ? 'picked' : ''}" data-session="${id}">
     <span class="coin" style="--part:${status.part}" aria-hidden="true"><span>₹</span></span>
     <div class="session-main">
       <h3 class="session-title">${picking ? `<label><input type="checkbox" data-pick="${id}" ${on ? 'checked' : ''}> ${esc(s.name)}</label>` : `<a class="session-link" href="#/session/${id}">${esc(s.name)}</a>`}</h3>
       ${s.description ? `<p class="session-note">${esc(s.description)}</p>` : ''}
       <p class="session-money"><strong class="chip ${status.kind}">${status.text}</strong>${sessionTotal(s.data) ? `, ${shortMoney(paise(sessionTotal(s.data)))} spent` : ''}</p>
+      ${combos.map(c => `<p class="part-of wire-${c.tint}">${esc(c.title)}</p>`).join('')}
       <div class="session-foot">${facesHTML(names)}<span class="sr-only">${count(names.length, 'person', 'people')}</span>
         <span class="session-meta"><span class="edited-word">Edited </span>${new Date(s.updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>
-        ${store.readOnly || picking ? '' : `<button class="delete-btn" data-act="delete" data-id="${id}" aria-label="Delete ${esc(s.name)}">Delete</button>`}</div>
+        ${store.readOnly || picking ? '' : `<span class="card-actions"><button class="delete-btn plain" data-act="${s.archivedAt ? 'unarchive' : 'archive'}-session" data-id="${id}" aria-label="${s.archivedAt ? 'Bring back' : 'Archive'} ${esc(s.name)}">${s.archivedAt ? 'Bring back' : 'Archive'}</button>
+          <button class="delete-btn" data-act="delete" data-id="${id}" aria-label="Delete ${esc(s.name)}">Delete</button></span>`}</div>
+    </div></article>`;
+}
+
+function comboCardHTML(c) {
+  const status = comboStatus(c.sessions), id = esc(c.id);
+  return `<article class="combo-card wire-${c.tint}" data-combo="${id}">
+    <span class="coin" style="--part:${status.part}" aria-hidden="true"><span>₹</span></span>
+    <div class="session-main">
+      <h3 class="session-title"><a class="session-link" href="#/combine/${c.ids.map(esc).join(',')}">${esc(c.title)}</a></h3>
+      <p class="session-money"><strong class="chip ${status.kind}">${status.text}</strong>, ${shortMoney(paise(c.sessions.reduce((a, s) => a + sessionTotal(s.data), 0)))} spent</p>
+      <p class="combo-parts">${c.sessions.map(s => `<span>${esc(s.name)}</span>`).join('')}</p>
+      ${store.readOnly ? '' : `<div class="session-foot"><span class="card-actions"><button class="delete-btn plain" data-act="${c.archivedAt ? 'unarchive' : 'archive'}-combo" data-id="${id}" aria-label="${c.archivedAt ? 'Bring back' : 'Archive'} ${esc(c.title)} and its sessions">${c.archivedAt ? 'Bring back' : 'Archive'}</button>
+        <button class="delete-btn" data-act="delete-combo" data-id="${id}" aria-label="Remove ${esc(c.title)}">Remove</button></span></div>`}
     </div></article>`;
 }
 
@@ -63,7 +90,7 @@ function renderHome() {
     setHTML($('homeView'), `<a href="#/" class="back-link">All sessions</a><div class="page-head"><h1>History</h1></div>${historyHTML()}`);
     return;
   }
-  const sessions = activeSessions(), deleted = allSessions().filter(s => s.deletedAt);
+  const sessions = activeSessions(), deleted = allSessions().filter(s => s.deletedAt), archived = allSessions().filter(s => s.archivedAt && !s.deletedAt);
   if (!homeSeen && sessions.length) {
     homeSeen = true;
     $('homeView').classList.add('arriving');
@@ -71,19 +98,26 @@ function renderHome() {
   }
   picked = new Set([...picked].filter(id => sessions.some(s => s.id === id)));
   if (sessions.length < 2) picking = false;
+  const combos = allCombos().map((c, i) => ({ ...c, tint: i % 4 }));
   const all = sessions.map(s => ({ s, status: sessionStatus(s) }));
-  const groups = { all: ['All', () => true], open: ['To settle', x => x.status.kind !== 'done'], done: ['Settled', x => x.status.kind === 'done'] };
-  if (sessions.length < 4) filter = 'all';
-  const shown = all.filter(groups[filter][1]);
+  const groups = { all: [archived.length ? 'Open' : 'All', all] };
+  if (sessions.length >= 4) { groups.open = ['To settle', all.filter(x => x.status.kind !== 'done')]; groups.done = ['Settled', all.filter(x => x.status.kind === 'done')]; }
+  if (archived.length) groups.archived = ['Archived', archived.map(s => ({ s, status: sessionStatus(s) }))];
+  if (!groups[filter] || picking) filter = 'all';
+  const shown = groups[filter][1], ids = new Set(shown.map(x => x.s.id));
+  const shownCombos = picking ? [] : combos.filter(c => !!c.archivedAt === (filter === 'archived') && c.ids.some(id => ids.has(id)));
   setHTML($('homeView'), `
-    ${heroHTML(sessions)}
-    ${sessions.length ? `<div class="list-head"><h2>Sessions</h2>
-      ${sessions.length >= 4 ? `<div class="filters" role="group" aria-label="Show">${Object.entries(groups).map(([id, [label, test]]) => `<button data-act="filter" data-id="${id}" aria-pressed="${filter === id}">${label} ${all.filter(test).length}</button>`).join('')}</div>` : ''}
+    ${heroHTML(sessions, archived.length)}
+    ${sessions.length || archived.length ? `<div class="list-head"><h2>Sessions</h2>
+      ${Object.keys(groups).length > 1 && !picking ? `<div class="filters" role="group" aria-label="Show">${Object.entries(groups).map(([id, [label, list]]) => `<button data-act="filter" data-id="${id}" aria-pressed="${filter === id}">${label} ${list.length}</button>`).join('')}</div>` : ''}
       <div class="actions">
-        ${sessions.length > 1 && !picking ? `<button class="text-btn" data-act="pick">Combine</button>` : ''}
+        ${sessions.length > 1 && !picking && filter !== 'archived' ? `<button class="text-btn" data-act="pick">Combine</button>` : ''}
         ${store.readOnly ? '' : `<button class="text-btn" data-act="links">Links</button>`}
         <a class="text-btn" href="#/history">History</a></div></div>
-    <div class="session-grid">${shown.map(x => sessionCardHTML(x.s, x.status)).join('') || '<p class="empty">No sessions here.</p>'}</div>` : ''}
+    <div class="board ${shownCombos.length ? 'has-combos' : ''}">
+      <div class="session-grid">${shown.map(x => sessionCardHTML(x.s, x.status, shownCombos.filter(c => c.ids.includes(x.s.id)))).join('') || `<p class="empty">${filter === 'all' && archived.length ? 'Nothing open. Finished sessions are in Archived.' : 'No sessions here.'}</p>`}</div>
+      ${shownCombos.length ? `<svg class="wires" aria-hidden="true"></svg><div class="combo-list"><h3>Combined settlements</h3>${shownCombos.map(comboCardHTML).join('')}</div>` : ''}
+    </div>` : ''}
     ${picking ? `<div class="pick-bar"><span>${picked.size < 2 ? 'Pick two or more sessions' : `${picked.size} sessions picked`}</span>
       <button class="quiet-btn" data-act="pick-all">${picked.size === sessions.length ? 'Clear' : 'Select all'}</button>
       <button class="quiet-btn" data-act="stop-picking">Cancel</button>
@@ -91,5 +125,36 @@ function renderHome() {
     ${deleted.length && !store.readOnly ? `<button class="text-btn" data-act="toggle-deleted">${showDeleted ? 'Hide' : 'Show'} deleted (${deleted.length})</button>
       ${showDeleted ? deleted.map(s => `<div class="deleted-row"><span><strong>${esc(s.name)}</strong><span class="session-meta">Deleted ${when(s.deletedAt)}</span></span>
         <button class="quiet-btn" data-act="restore" data-id="${esc(s.id)}">Restore</button></div>`).join('') : ''}` : ''}
-    ${!sessions.length && !store.readOnly ? '<div class="actions first-links"><button class="text-btn" data-act="links">Links</button><a class="text-btn" href="#/history">History</a></div>' : ''}`);
+    ${!sessions.length && !archived.length && !store.readOnly ? '<div class="actions first-links"><button class="text-btn" data-act="links">Links</button><a class="text-btn" href="#/history">History</a></div>' : ''}`);
+  drawWires();
 }
+
+// ── Lines from each session to the combined settlements it's in ─
+
+function drawWires() {
+  const svg = document.querySelector('.wires');
+  if (!svg) return;
+  const board = svg.parentElement, box = board.getBoundingClientRect(), lines = [];
+  for (const combo of board.querySelectorAll('.combo-card')) {
+    const c = combo.getBoundingClientRect(), { ids } = allCombos().find(x => x.id === combo.dataset.combo) || { ids: [] };
+    for (const session of board.querySelectorAll('.session-card')) {
+      if (!ids.includes(session.dataset.session)) continue;
+      const s = session.getBoundingClientRect(), x1 = s.right - box.left, y1 = s.top + s.height / 2 - box.top, x2 = c.left - box.left, y2 = c.top + c.height / 2 - box.top, bend = (x2 - x1) / 2;
+      const tint = [...combo.classList].find(n => n.startsWith('wire-'));
+      lines.push(`<g class="wire ${tint}" data-from="${esc(session.dataset.session)}" data-to="${esc(combo.dataset.combo)}"><path pathLength="1" d="M${x1} ${y1}C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}"/><circle cx="${x1}" cy="${y1}" r="5"/><circle cx="${x2}" cy="${y2}" r="5"/></g>`);
+    }
+  }
+  setHTML(svg, lines.join(''));
+  if (!board.watched) { board.watched = true; new ResizeObserver(drawWires).observe(board); }
+}
+
+// Pointing at a card picks out everything it's connected to
+for (const type of ['pointerover', 'focusin']) document.addEventListener(type, e => {
+  const board = document.querySelector('.board.has-combos');
+  if (!board) return;
+  const card = e.target.closest && e.target.closest('.session-card, .combo-card'), id = card && (card.dataset.session || card.dataset.combo);
+  const wires = [...board.querySelectorAll('.wire')].filter(w => id && (w.dataset.from === id || w.dataset.to === id)), on = new Set(wires.flatMap(w => [w.dataset.from, w.dataset.to]));
+  board.classList.toggle('focused', wires.length > 0);
+  board.querySelectorAll('.wire').forEach(w => w.classList.toggle('on', wires.includes(w)));
+  board.querySelectorAll('.session-card, .combo-card').forEach(c => c.classList.toggle('on', on.has(c.dataset.session || c.dataset.combo)));
+});
