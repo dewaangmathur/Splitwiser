@@ -264,7 +264,7 @@ function settleHTML(plan) {
       <button class="tick" ${canTick ? '' : 'disabled'} data-act="${done ? 'undo' : 'tick'}" ${done ? `data-id="${esc(t.id)}"` : ''} aria-pressed="${done}"
         aria-label="${done ? 'Undo' : 'Mark as paid'}: ${esc(t.from)} to ${esc(t.to)}, ${money(t.amt)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
       <span class="pay-who"><strong>${esc(t.from)}</strong> ${done ? 'paid' : 'pays'} <strong>${esc(t.to)}</strong>
-        ${done ? `${t.note ? `<small>${esc(t.note)}</small>` : ''}<small>${when(t.at)}${canTick ? ` <button class="note-btn" data-act="note" data-id="${esc(t.id)}">${t.note ? 'Edit note' : 'Add note'}</button>` : ''}</small>` : ''}${t.blocked ? `<small class="blocked-text">You blocked this payment, but no allowed route exists.</small>` : ''}</span>
+        ${done ? `${t.note ? `<small>${esc(t.note)}</small>` : ''}<small>${when(t.at)}${canTick ? ` <button class="note-btn" data-act="note" data-id="${esc(t.id)}">${t.note ? 'Edit note' : 'Add note'}</button>` : ''}</small>` : ''}${t.strict ? `<small class="strict-tag">${LOCK} ${strictText(t)}</small>` : ''}${t.blocked ? `<small class="blocked-text">You blocked this payment, but no allowed route exists.</small>` : ''}</span>
       ${done || !canTick ? `<span class="pay-amt">${money(t.amt)}</span>` : `<label class="pay-amt rupee"><input type="number" min="0.01" max="${t.amt}" step="0.01" value="${t.amt.toFixed(2)}" aria-label="Amount paid"></label>`}
     </li>`;
   return noticesHTML(plan) + `
@@ -286,7 +286,7 @@ function peopleHTML(plan) {
   const line = (rows, text) => rows.map(t => `<li>${text(t)}</li>`).join('');
   return noticesHTML(plan) + `<div class="people-grid">${plan.people.map(p => {
     const owes = p.pays.reduce((a, t) => a + t.amt, 0), due = p.gets.reduce((a, t) => a + t.amt, 0), net = Math.round((due - owes) * 100) / 100;
-    const items = line(p.pays, t => `Pay <strong>${esc(t.to)}</strong> ${money(t.amt)}`) + line(p.gets, t => `Get ${money(t.amt)} from <strong>${esc(t.from)}</strong>`);
+    const items = line(p.pays, t => `Pay <strong>${esc(t.to)}</strong> ${money(t.amt)}${t.strict ? ` <small>${strictText(t)}</small>` : ''}`) + line(p.gets, t => `Get ${money(t.amt)} from <strong>${esc(t.from)}</strong>`);
     const done = line(p.paid, t => `Paid ${esc(t.to)} ${money(t.amt)}`) + line(p.received, t => `Got ${money(t.amt)} from ${esc(t.from)}`);
     return `<section class="card person">
       <h3>${esc(p.name)}</h3>
