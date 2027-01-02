@@ -38,6 +38,7 @@
 .final-pay.done { background: none; font-size: 18px; font-weight: 500; padding-top: 7px; padding-bottom: 7px; }
 .final-pay.done .final-from, .final-pay.done .final-to { color: #44565a; }
 .final-pay.done .final-amt { background: #1b6b62; font-weight: 600; }
+.final-strict { flex-basis: 100%; color: #7d5300; font-size: 15px; font-weight: 600; margin-top: -2px; }
 .final-warning { flex-basis: 100%; color: #a3291a; font-size: 15px; font-weight: 500; }
 
 /* Tables that add up */

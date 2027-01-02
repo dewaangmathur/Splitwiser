@@ -26,6 +26,8 @@ function moneyListHTML(title, about, list, people, note) {
     <ul>${list.map(t => `<li><span>${people(t)}${note(t)}</span><strong>${shortMoney(t.amt)}</strong></li>`).join('')}</ul></div>`;
 }
 const settledListHTML = (title, about, list) => moneyListHTML(title, about, list, t => `${who(t.from, 'payer', ' paid')} ${who(t.to)}`, t => `${t.note ? reasonHTML(t.note, '', 'Note') : ''}<small>Ticked in Settle up, ${when(t.at)}</small>`);
+// How much of a payment is a strict due
+const strictText = t => !t.strict ? '' : t.strict < t.amt ? `${shortMoney(t.strict)} of this is strict` : 'Strict';
 const signed = n => n > 0 ? `+${shortMoney(n)}` : n < 0 ? `−${shortMoney(-n)}` : shortMoney(0);
 
 function resultsHTML(sessions, plan) {
@@ -56,6 +58,7 @@ function finalCardHTML(sessions, plan) {
   const row = (t, done) => `<li class="final-pay ${done ? 'done' : ''}">
       <span class="final-from">${esc(t.from)}</span><span class="final-arrow">→</span><span class="final-to">${esc(t.to)}</span>
       <span class="final-amt">${done ? 'Paid ' : ''}${shortMoney(t.amt)}</span>
+      ${t.strict ? `<span class="final-strict">${strictText(t)}</span>` : ''}
       ${t.blocked ? '<span class="final-warning">You blocked this payment, but no allowed route exists.</span>' : ''}</li>`;
   return `<div class="final-card" id="finalCard">
     <header><div><h2>Final settlement</h2><p>${esc(resultTitle(sessions))}</p>${resultTitle(sessions) !== sessionNames(sessions) ? `<p class="which">${esc(sessionNames(sessions))}</p>` : ''}</div>
@@ -125,7 +128,7 @@ function sessionBlockHTML(s, combined) {
     <div class="sheet-row"><div><h3>${esc(s.name)}</h3>${s.description || s.data.tripDate ? `<p>${details(s.description, s.data.tripDate && formatDate(s.data.tripDate))}</p>` : ''}</div>
       <div class="spent"><small>Spent</small><strong>${shortMoney(paise(sessionTotal(s.data)))}</strong></div></div>
     ${groups}
-    ${moneyListHTML('Unequal dues', 'Owed from one person to another, outside the group split.', debts, t => `${who(t.from)} owes ${who(t.to, 'payer')}`, t => reasonHTML(t.desc, date(t)) + from(t))}
+    ${moneyListHTML('Unequal dues', 'Owed from one person to another, outside the group split.', debts, t => `${who(t.from)} owes ${who(t.to, 'payer')}`, t => reasonHTML(t.desc, date(t)) + (t.strict ? '<small>Strict, paid directly</small>' : '') + from(t))}
     ${moneyListHTML('Already paid', 'Money that had already changed hands, so it counts towards the result.', before, t => `${who(t.from, 'payer', ' paid')} ${who(t.to)}`, t => reasonHTML(t.desc, date(t)) + from(t))}
     ${settledListHTML('Settled up', 'Payments ticked as done in Settle up.', ticks)}
     ${Object.keys(guardians).length ? `<p>${esc(Object.entries(guardians).map(([p, g]) => `${g.join(' and ')} settle${g.length > 1 ? '' : 's'} for ${p}.`).join(' '))}</p>` : ''}
@@ -146,7 +149,7 @@ function resultText(sessions, plan) {
     s.data.groups.forEach((g, i) => {
       if (g.participants.length) add(`💡 ${groupLabel(g, i)}${g.date ? ` (${formatDate(g.date)})` : ''}`, [...g.payments.filter(p => p.amt).map(p => `${p.name} paid ${r(p.amt)}${note(p.date === g.date ? { desc: p.desc } : p)}`), `Shared by ${g.participants.length}, ${r(g.payments.reduce((a, p) => a + p.amt, 0) / g.participants.length)} each: ${g.participants.join(', ')}`]);
     });
-    add('💸 Unequal dues:', s.data.debts.filter(d => d.amt).map(d => `${d.from} owes ${d.to} ${r(d.amt)}${note(d)}${within(d)}`));
+    add('💸 Unequal dues:', s.data.debts.filter(d => d.amt).map(d => `${d.from} owes ${d.to} ${r(d.amt)}${note(d)}${within(d)}${d.strict ? ' 🔒 strict' : ''}`));
     add('✅ Already paid:', s.data.paid.filter(d => d.amt).map(d => `${d.from} → ${d.to}: ${r(d.amt)}${note(d)}${within(d)}`));
     add('🔗 Guardians:', Object.entries(guardians).map(([p, g]) => `${g.join(' and ')} for ${p}`));
     add('🤝 Settled up:', ownTicks(s).map(tickText));
@@ -155,7 +158,7 @@ function resultText(sessions, plan) {
   out.push('', `💰 Total spent: ${r(plan.total)}`);
   if (sessions.length > 1) out.push('', '━━ All together ━━');
   add('⚖ Final balances:', plan.people.map(p => { const n = netOf(p); return `${p.name}: ${n < 0 ? `owes ${r(-n)}` : n > 0 ? `gets ${r(n)}` : 'settled up ✅'}`; }));
-  add('💳 Final settlement:', plan.remaining.length ? plan.remaining.map(t => `${t.from} pays ${r(t.amt)} to ${t.to}${t.blocked ? '  ⚠️ blocked, but no allowed route exists' : ''}`) : ['All settled up! 🎉']);
+  add('💳 Final settlement:', plan.remaining.length ? plan.remaining.map(t => `${t.from} pays ${r(t.amt)} to ${t.to}${t.strict ? `  🔒 ${strictText(t).toLowerCase()}` : ''}${t.blocked ? '  ⚠️ blocked, but no allowed route exists' : ''}`) : ['All settled up! 🎉']);
   if (sessions.length > 1) add('🤝 Settled up together:', combinedTicks(plan).map(tickText));
   return out.join('\n');
 }

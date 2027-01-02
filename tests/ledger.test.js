@@ -127,3 +127,52 @@ test('random sessions, ticks, part payments, edits and combinations always settl
     }
   }
 });
+
+// ── Strict dues ─────────────────────────────────────────────────
+
+const due = (from, to, amt, strict) => ({ from, to, amt, ...(strict ? { strict: true } : {}) });
+
+test('a strict due is paid directly while the rest is simplified', () => {
+  const chain = strict => session('a', 'A, B, C', [], { names: 'commas', debts: [due('A', 'B', 100, strict), due('B', 'C', 100)] });
+  assert.deepEqual(app.buildPlan([chain(false)], []).remaining.map(key), ['A>C:100.00']);
+  assert.deepEqual(assertSettles([chain(true)], []).remaining.map(key).sort(), ['A>B:100.00', 'B>C:100.00']);
+});
+
+test('a strict due ignores guardians and blocked payments, and is not cancelled out', () => {
+  const s = session('a', 'A{C}, B, C', [], { names: 'commas', debts: [due('A', 'B', 100, true), due('B', 'A', 40)], restrictions: [{ from: 'A', to: 'B' }] });
+  const rows = assertSettles([s], []).remaining;
+  assert.deepEqual(rows.map(key).sort(), ['A>B:100.00', 'B>C:40.00']);
+  assert.ok(!rows.some(r => r.blocked));
+});
+
+test('a strict due joins another payment between the same two people, and is covered first', () => {
+  const s = session('a', 'A, B', [], { names: 'commas', debts: [due('A', 'B', 100, true), due('A', 'B', 50)] });
+  const row = app.buildPlan([s], []).remaining;
+  assert.deepEqual(row, [{ from: 'A', to: 'B', amt: 150, strict: 100 }]);
+  assert.deepEqual(app.buildPlan([s], [tick({ from: 'A', to: 'B', amt: 30 }, ['a'])]).remaining, [{ from: 'A', to: 'B', amt: 120, strict: 70 }]);
+  const paid = { ...s, data: { ...s.data, paid: [due('A', 'B', 100)] } };
+  assert.deepEqual(app.buildPlan([paid], []).remaining, [{ from: 'A', to: 'B', amt: 50 }]);
+});
+
+test('strict dues always reach exactly the right person, in any mix of sessions, ticks and edits', () => {
+  const names = ['A', 'B', 'C', 'D', 'E'], other = n => names.filter(x => x !== n)[rnd(4)];
+  for (let i = 0; i < 400; i++) {
+    const make = id => session(id, rnd(3) ? names.join(', ') : 'A{B}, B, C, D, E', [group(names[rnd(5)], 1 + rnd(90000) / 100, names.filter(() => rnd(2)).concat('A').slice(0, 5).filter((x, j, l) => l.indexOf(x) === j))],
+      { names: 'commas', debts: Array.from({ length: rnd(5) }, () => { const f = names[rnd(5)]; return due(f, other(f), 1 + rnd(30000) / 100, rnd(2)); }), paid: rnd(2) ? [due('C', 'D', 1 + rnd(9000) / 100)] : [] });
+    const sessions = rnd(2) ? [make('a')] : [make('a'), make('b')], ids = sessions.map(s => s.id), payments = [];
+    for (let step = 0; step < 4; step++) {
+      const plan = assertSettles(sessions, payments), direct = {};
+      const sent = (from, to, list) => list.filter(t => t.from === from && t.to === to).reduce((a, t) => a + Math.round(t.amt * 100), 0);
+      for (const s of sessions) for (const d of s.data.debts) if (d.strict) direct[d.from + d.to] = (direct[d.from + d.to] || 0) + Math.round(d.amt * 100);
+      for (const k in direct) {
+        const before = sessions.flatMap(s => s.data.paid);
+        assert.ok(sent(k[0], k[1], [...plan.remaining, ...plan.paid, ...before]) >= direct[k], `${k} gets all of it directly`);
+      }
+      assert.ok(new Set(plan.remaining.map(t => t.from + t.to)).size === plan.remaining.length, 'one row per pair');
+      if (!plan.remaining.length) break;
+      const t = plan.remaining[rnd(plan.remaining.length)];
+      payments.push(tick({ ...t, amt: rnd(2) ? t.amt : Math.max(0.01, Math.round(t.amt * 50) / 100) }, ids));
+      if (step === 1) { const d = sessions[0].data.debts[0]; if (d) d.amt += 10; } // edited after ticking
+    }
+  }
+});

@@ -176,8 +176,33 @@ function addCustomDebt(groupNum) {
     <span class="rupee"><input type="number" id="debtAmt_${customDebtCount}" min="0" step="0.01" value="0" class="input-short" aria-label="Debt amount"></span>
     <input type="text" id="debtDesc_${customDebtCount}" placeholder="Description (optional)" class="input-med" aria-label="Description">
     <input type="date" id="debtDate_${customDebtCount}" value="${groupNum ? groupDate(groupNum) : todayISO()}" class="input-date-w" aria-label="Debt date">
+    <div class="strict-row"><button type="button" id="debtStrict_${customDebtCount}" class="strict-btn" aria-pressed="false" onclick="toggleStrict(${customDebtCount})">${LOCK} Strict</button>
+      <span>Paid directly, never through anyone else</span></div>
   `;
   document.getElementById(groupNum ? `groupDues_${groupNum}` : 'customDebts').appendChild(div);
+}
+
+// ── Strict dues ─────────────────────────────────────────────────
+
+const LOCK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2"/><rect x="2.5" y="7" width="11" height="7.5" rx="2"/></svg>';
+const isStrict = n => document.getElementById(`debtStrict_${n}`).getAttribute('aria-pressed') === 'true';
+const setStrict = (n, on) => document.getElementById(`debtStrict_${n}`).setAttribute('aria-pressed', on);
+let strictAsked = 0; // the due the confirmation is about
+
+function toggleStrict(n) {
+  if (isStrict(n)) { setStrict(n, false); return; }
+  const value = id => document.getElementById(`debt${id}_${n}`).value, from = value('From'), to = value('To'), amt = parseFloat(value('Amt')) || 0;
+  if (from === to) { alert('Pick two different people first.'); return; }
+  strictAsked = n;
+  document.getElementById('strictText').innerHTML = `<strong>${esc(from)}</strong> has to pay <strong>${esc(to)}</strong> ${amt > 0 ? `<strong>₹${amt.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</strong>` : 'this amount'} directly.`;
+  document.getElementById('strictBlocked').textContent = isRestricted(from, to) ? `You blocked ${from} from paying ${to}. Strict comes first, so this is still paid directly.` : '';
+  document.getElementById('strictDialog').showModal();
+}
+
+function confirmStrict() {
+  if (document.getElementById(`debtStrict_${strictAsked}`)) setStrict(strictAsked, true);
+  document.getElementById('strictDialog').close();
+  formTouched(); // the window isn't part of the form, so save from here (js/app/sessions.js)
 }
 
 function deleteDebt(debtNum) { const el=document.getElementById(`debt_${debtNum}`); if(el) el.remove(); }
@@ -256,7 +281,7 @@ function readTransfers(prefix, count) {
       amt: parseFloat(document.getElementById(`${prefix}Amt_${i}`).value)||0,
       desc: document.getElementById(`${prefix}Desc_${i}`).value.trim(),
       date: document.getElementById(`${prefix}Date_${i}`).value,
-      ...(group<0 ? {} : {group})
+      ...(group<0 ? {} : {group}), ...(prefix==='debt' && isStrict(i) ? {strict:true} : {})
     });
   }
   return rows;
@@ -305,7 +330,7 @@ function loadSessionData(data) {
     updateParticipants(n);
   });
   const cardOf=d=>d.group<data.groups.length ? d.group+1 : undefined;
-  data.debts.forEach(d=>{ addCustomDebt(cardOf(d)); fill(`debt*_${customDebtCount}`,{From:d.from,To:d.to,Amt:d.amt,Desc:d.desc,Date:d.date}); });
+  data.debts.forEach(d=>{ addCustomDebt(cardOf(d)); fill(`debt*_${customDebtCount}`,{From:d.from,To:d.to,Amt:d.amt,Desc:d.desc,Date:d.date}); setStrict(customDebtCount, !!d.strict); });
   data.paid.forEach(d=>{ addAlreadyPaid(cardOf(d)); fill(`ap*_${apCounters.global}`,{From:d.from,To:d.to,Amt:d.amt,Desc:d.desc,Date:d.date}); });
 }
 

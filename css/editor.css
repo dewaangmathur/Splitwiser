@@ -62,3 +62,15 @@ input.group-header::placeholder { color: var(--text); }
 .restriction-matrix input:disabled { cursor: not-allowed; border-color: var(--line); background: repeating-linear-gradient(135deg, var(--line) 0 2px, transparent 2px 6px); }
 .restriction-matrix input:checked { background-color: var(--coral); border-color: var(--coral); }
 .cell-self { color: var(--muted); }
+
+/* Strict dues */
+.strict-row { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 15.5px; }
+.strict-btn { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 4px 15px 4px 12px; border-radius: 99px; background: none; color: var(--text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--field-line); }
+.strict-btn[aria-pressed="true"] { background: var(--gold); color: var(--ink); box-shadow: none; }
+.strict-btn[aria-pressed="false"] + span { display: none; }
+.strict-btn svg, .strict-tag svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; flex-shrink: 0; }
+.pay-who small.strict-tag { display: flex; align-items: center; gap: 5px; color: var(--due); font-weight: 600; }
+.strict-text { font-size: 19px; margin: 14px 0 10px; overflow-wrap: anywhere; }
+.strict-points { margin: 0; padding-left: 20px; color: var(--muted); }
+.strict-blocked { color: var(--owes); margin: 12px 0 0; }
+.strict-blocked:empty { display: none; }
