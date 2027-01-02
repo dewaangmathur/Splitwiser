@@ -44,7 +44,7 @@
 
 <main id="sessionView" hidden>
 <div class="session-head">
-  <a href="#/" class="back-link">All sessions</a>
+  <a href="#/" class="back-link" id="sessionBack">All sessions</a>
   <input id="sessionName" class="session-name" maxlength="100" placeholder="Session name" aria-label="Session name">
   <textarea id="sessionDesc" class="session-desc" rows="2" maxlength="1000" placeholder="Description (optional)" aria-label="Session description"></textarea>
 </div>
@@ -99,6 +99,15 @@
 
 </fieldset>
 </main>
+
+<dialog id="folderDialog" class="modal-box" aria-labelledby="folderTitle">
+  <form id="folderForm">
+    <div class="modal-title" id="folderTitle">New folder</div>
+    <div id="folderFields"></div>
+    <p class="login-error" id="folderError" role="alert"></p>
+    <div class="modal-footer"><button type="button" class="quiet-btn" data-act="close-folder">Cancel</button><button id="folderSubmit">Create folder</button></div>
+  </form>
+</dialog>
 
 <dialog id="linksDialog" class="modal-box" aria-labelledby="linksTitle">
   <div class="modal-title" id="linksTitle">Sync and share</div>
@@ -156,6 +165,7 @@
 <script src="js/app/export.js"></script>
 <script src="js/app/history.js"></script>
 <script src="js/app/combined.js"></script>
+<script src="js/app/folders.js"></script>
 <script src="js/app/home.js"></script>
 <script src="js/app/sessions.js"></script>
 <script src="js/app/account.js"></script>

@@ -20,6 +20,7 @@ js/app/                Everything around the calculator
   export.js              Image and PDF downloads
   effects.js             Money map and animations
   home.js                Home screen: overview, cards, and lines between them
+  folders.js             Folders of sessions on the home screen
   combined.js            Saved combined settlements, All settled, archive
   sessions.js            Autosave, Settle up, People, moving between screens
   theme.js               Light and dark themes (loaded first)

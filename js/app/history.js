@@ -1,6 +1,6 @@
 // The History screen: everything that happened, newest first, grouped by day.
 
-const LOG_TEXT = { created: 'Session created', edited: 'Edited', deleted: 'Session deleted', restored: 'Session restored', reverted: 'Went back to an earlier version', paid: 'Payment ticked', undone: 'Payment undone', noted: 'Note on a payment', settled: 'All settled and archived', archived: 'Archived', unarchived: 'Brought back from the archive', combined: 'Sessions combined', uncombined: 'Combined settlement removed', renamed: 'Combined settlement renamed' };
+const LOG_TEXT = { created: 'Session created', edited: 'Edited', deleted: 'Session deleted', restored: 'Session restored', reverted: 'Went back to an earlier version', paid: 'Payment ticked', undone: 'Payment undone', noted: 'Note on a payment', settled: 'All settled and archived', archived: 'Archived', unarchived: 'Brought back from the archive', combined: 'Sessions combined', uncombined: 'Combined settlement removed', renamed: 'Combined settlement renamed', moved: 'Moved', 'folder-created': 'Folder created', 'folder-renamed': 'Folder renamed', 'folder-deleted': 'Folder removed' };
 let logs = null, logsError = '';
 
 async function loadLogs() {
@@ -21,7 +21,7 @@ function dayName(time) {
 
 // "Group 1: Ram paid ₹500.00 for Cab" becomes what it's about and its value
 function splitLine(line) {
-  const m = line.match(/^(.*?) (₹.*)$/) || line.match(/^(.* split between) (.*)$/) || line.match(/^(Members|.* date|Name|Description): (.*)$/);
+  const m = line.match(/^(.*?) (₹.*)$/) || line.match(/^(.* split between) (.*)$/) || line.match(/^(Members|.* date|Name|Description|Folder|Session): (.*)$/);
   return m ? { label: m[1], value: m[2] } : { label: line, value: '' };
 }
 
