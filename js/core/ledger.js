@@ -19,7 +19,7 @@ function usualDate(payments) {
 
 function normaliseData(d) {
   d = d || {};
-  const transfer = t => ({ from: t.from || '', to: t.to || '', amt: +t.amt || 0, desc: t.desc || '', date: t.date || '', ...(Number.isInteger(t.group) ? { group: t.group } : {}) });
+  const transfer = t => ({ from: t.from || '', to: t.to || '', amt: +t.amt || 0, desc: t.desc || '', date: t.date || '', ...(Number.isInteger(t.group) ? { group: t.group } : {}), ...(t.strict ? { strict: true } : {}) });
   return {
     names: 'commas', // how `members` is written; missing in older sessions
     members: d.names === 'commas' ? d.members || '' : namesWithCommas(d.members || ''),
@@ -45,25 +45,70 @@ function parsePeople(data) {
 
 const sessionProblems = data => findInputProblems(data.groups, data.debts, data.paid);
 
+// ── Strict dues: paid by exactly that person, to exactly that person ──
+// They stay out of the maths that shortens payments, and no guardian takes them over.
+// Kept as a Map of "from, to" (see restrictionKey) to paise.
+
+function addStrict(strict, from, to, paise) { if (paise && from !== to) strict.set(restrictionKey(from, to), (strict.get(restrictionKey(from, to)) || 0) + paise); }
+
+// Money from the same person to the same person covers their strict due first. Returns what's left of it.
+function payStrict(strict, from, to, paise) {
+  const key = restrictionKey(from, to), due = strict.get(key) || 0, used = Math.min(due, paise);
+  if (used === due) strict.delete(key); else strict.set(key, due - used);
+  return paise - used;
+}
+
+// Split a session's entries into strict dues and everything that can be simplified
+function setStrictApart(data) {
+  const strict = new Map();
+  data.debts.forEach(d => { if (d.strict) addStrict(strict, d.from, d.to, toPaise(d.amt)); });
+  const paid = data.paid.filter(d => d.amt).map(p => ({ ...p, amt: payStrict(strict, p.from, p.to, toPaise(p.amt)) / 100 })).filter(p => p.amt);
+  return { strict, debts: data.debts.filter(d => d.amt && !d.strict), paid };
+}
+
+// What's still open in a session, in paise: the balance to simplify (after guardians) and the strict dues
+function sessionDues(data, ticks = []) {
+  const { members: people, guardianMap: guardians } = parsePeople(data), { strict, debts, paid } = setStrictApart(data);
+  const raw = computeBalances(data.groups.filter(g => g.participants.length), debts, paid);
+  // Added after rounding, so a tick never changes who carries a leftover paisa
+  for (const t of ticks) {
+    const rest = payStrict(strict, t.from, t.to, toPaise(t.amt));
+    raw[t.from] = (raw[t.from] || 0) + rest; raw[t.to] = (raw[t.to] || 0) - rest;
+  }
+  return { balance: aggregateWithGuardians(raw, guardians, people).aggBalance, strict };
+}
+
 // What each person owes (-) or is due (+) in paise, after guardians and ticked payments
 function sessionBalance(data, ticks = []) {
-  const { members: people, guardianMap: guardians } = parsePeople(data);
-  const raw = computeBalances(data.groups.filter(g => g.participants.length), data.debts.filter(d => d.amt), data.paid.filter(d => d.amt));
-  // Added after rounding, so a tick never changes who carries a leftover paisa
-  for (const t of ticks) { raw[t.from] = (raw[t.from] || 0) + toPaise(t.amt); raw[t.to] = (raw[t.to] || 0) - toPaise(t.amt); }
-  return aggregateWithGuardians(raw, guardians, people).aggBalance;
+  const { balance, strict } = sessionDues(data, ticks);
+  for (const [key, paise] of strict) { const [from, to] = key.split(KEY_SEP); balance[from] = (balance[from] || 0) - paise; balance[to] = (balance[to] || 0) + paise; }
+  return balance;
+}
+
+// The payments for some dues. A strict due to someone you'd pay anyway becomes one payment, with `strict` saying how much of it is.
+function paymentsFor({ balance, strict }, blocked, people) {
+  const rows = settleWith(blocked, balance, people), extra = [];
+  for (const [key, paise] of strict) {
+    const [from, to] = key.split(KEY_SEP), row = rows.find(t => t.from === from && t.to === to);
+    if (row) Object.assign(row, { amt: (toPaise(row.amt) + paise) / 100, strict: paise / 100 });
+    else extra.push({ from, to, amt: paise / 100, strict: paise / 100 });
+  }
+  return [...extra, ...rows];
 }
 
 // Payments still to be made. While every ticked payment matches the original plan, the other rows
 // stay exactly as they were. If the session was edited since, the rest is worked out again.
 function remainingPayments(before, after, ticks, blocked, people) {
-  const left = settleWith(blocked, before, people).map(t => ({ ...t, paise: toPaise(t.amt) }));
+  const left = paymentsFor(before, blocked, people).map(t => ({ ...t, paise: toPaise(t.amt) }));
   for (const tick of ticks) {
     const row = left.find(t => t.from === tick.from && t.to === tick.to && t.paise >= toPaise(tick.amt));
-    if (!row) return settleWith(blocked, after, people);
+    if (!row) return paymentsFor(after, blocked, people);
     row.paise -= toPaise(tick.amt);
   }
-  return left.filter(t => t.paise > 0).map(({ paise, ...t }) => ({ ...t, amt: paise / 100 }));
+  return left.filter(t => t.paise > 0).map(({ paise, strict, ...t }) => {
+    const due = after.strict.get(restrictionKey(t.from, t.to));
+    return { ...t, amt: paise / 100, ...(due ? { strict: due / 100 } : {}) };
+  });
 }
 
 // Share of costs and money paid towards costs, per person, in rupees
@@ -111,15 +156,18 @@ function buildPlan(sessions, payments) {
   const isWhole = p => p.sessions.length === ids.size;
   const inSession = (p, s) => p.sessions.length === 1 && p.sessions[0] === s.id;
 
-  const before = Object.create(null), after = Object.create(null);
-  const add = (target, name, paise) => { target[canon(name)] = (target[canon(name)] || 0) + paise; };
-  const pay = (target, p) => { add(target, p.from, toPaise(p.amt)); add(target, p.to, -toPaise(p.amt)); };
+  const before = { balance: Object.create(null), strict: new Map() }, after = { balance: Object.create(null), strict: new Map() };
+  const add = ({ balance }, name, paise) => { balance[canon(name)] = (balance[canon(name)] || 0) + paise; };
+  const addDues = (target, dues) => {
+    for (const n in dues.balance) add(target, n, dues.balance[n]);
+    for (const [key, paise] of dues.strict) addStrict(target.strict, ...key.split(KEY_SEP).map(canon), paise);
+  };
+  const pay = (target, p) => { const rest = payStrict(target.strict, canon(p.from), canon(p.to), toPaise(p.amt)); add(target, p.from, rest); add(target, p.to, -rest); };
   for (const s of usable) {
     const own = counted.filter(p => inSession(p, s));
-    const full = sessionBalance(s.data, own);
-    for (const n in full) add(after, n, full[n]);
-    const base = single ? sessionBalance(s.data) : full;
-    for (const n in base) add(before, n, base[n]);
+    const full = sessionDues(s.data, own);
+    addDues(after, full);
+    addDues(before, single ? sessionDues(s.data) : full);
   }
   if (!single) counted.filter(p => p.sessions.length > 1).forEach(p => { pay(after, p); if (!isWhole(p)) pay(before, p); });
 
@@ -157,7 +205,7 @@ function describeData(data) {
     lines.push(`${groupLabel(g, i)} split between ${g.participants.join(', ') || 'nobody'}`);
     g.payments.forEach(p => { if (p.amt) lines.push(`${groupLabel(g, i)}: ${p.name} paid ${rupees(p.amt)}${note(p)}`); });
   });
-  data.debts.forEach(d => { if (d.amt) lines.push(`${d.from} owes ${d.to} ${rupees(d.amt)}${note(d)}${within(d)}`); });
+  data.debts.forEach(d => { if (d.amt) lines.push(`${d.from} owes ${d.to} ${rupees(d.amt)}${note(d)}${within(d)}${d.strict ? ', strict' : ''}`); });
   data.paid.forEach(d => { if (d.amt) lines.push(`${d.from} already paid ${d.to} ${rupees(d.amt)}${note(d)}${within(d)}`); });
   data.restrictions.forEach(r => lines.push(`${r.from} can't pay ${r.to}`));
   return lines;

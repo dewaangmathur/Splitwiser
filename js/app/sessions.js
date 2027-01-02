@@ -6,7 +6,7 @@ const when = t => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: '
 
 // ── Reading what's saved ────────────────────────────────────────
 
-const allSessions = () => Object.entries(store.live.sessions).filter(([, s]) => s.kind !== 'combined')
+const allSessions = () => Object.entries(store.live.sessions).filter(([, s]) => !s.kind) // folders and combined settlements are kept here too
   .map(([id, s]) => ({ ...s, id, name: s.name || 'Untitled session', description: s.description || '', data: normaliseData(s.data) }))
   .sort((a, b) => b.createdAt - a.createdAt);
 const activeSessions = () => allSessions().filter(s => !s.deletedAt && !s.archivedAt);
@@ -30,7 +30,7 @@ const withLog = (changes, type, sessions, extra) => ({ ...changes, [`logs/${time
 function createSession() {
   const id = timeId(), now = Date.now();
   const name = `Session ${allSessions().length + 1}`;
-  const session = { name, description: '', createdAt: now, updatedAt: now, rev: randomId(8) };
+  const session = { name, description: '', createdAt: now, updatedAt: now, rev: randomId(8), ...(findFolder(route.folder) ? { folder: route.folder } : {}) };
   store.write(withLog({ [`live/sessions/${id}`]: session }, 'created', [{ id, name }]));
   nameNewSession = true;
   location.hash = `#/session/${id}/edit`;
@@ -153,7 +153,7 @@ function parseRoute() {
   const [view, ids = '', tab] = location.hash.replace(/^#\//, '').split('/');
   if (view === 'session') return { view, ids: [ids], tab: TABS[tab] ? tab : 'results' };
   if (view === 'combine') return { view, ids: [...new Set(ids.split(',').filter(Boolean))], tab: COMBINED_TABS[tab] ? tab : 'results' };
-  return { view: 'home', ids: [], tab: view === 'history' ? 'history' : 'sessions' };
+  return { view: 'home', ids: [], tab: view === 'history' ? 'history' : 'sessions', folder: view === 'folder' ? ids : '' };
 }
 const viewedSessions = () => route.ids.map(findSession).filter(s => s && !s.deletedAt).sort((a, b) => a.createdAt - b.createdAt); // oldest first
 
@@ -164,9 +164,10 @@ function navigate() {
   route = parseRoute();
   if (route.view !== 'session' || route.ids[0] !== openId) openId = '';
   if (route.tab === 'history' && (before.tab !== 'history' || before.ids[0] !== route.ids[0])) loadLogs();
-  const sameScreen = !started || (before.view === route.view && before.tab === route.tab); // nothing to fade from at start-up
+  const sameScreen = !started || (before.view === route.view && before.tab === route.tab && before.folder === route.folder); // nothing to fade from at start-up
   started = true;
-  transition(() => { render(); if (before.view !== route.view) window.scrollTo(0, 0); }, sameScreen);
+  if (before.folder !== route.folder) { filter = 'all'; picking = false; picked.clear(); showDeleted = false; homeSeen = false; }
+  transition(() => { render(); if (before.view !== route.view || before.folder !== route.folder) window.scrollTo(0, 0); }, sameScreen);
 }
 
 function render() {
@@ -195,9 +196,10 @@ const tabsHTML = (tabs, current, base) => Object.entries(tabs).map(([id, label])
 function renderCombine() {
   const sessions = viewedSessions();
   if (sessions.length < 2) { setHTML($('combineView'), `<a href="#/" class="back-link">All sessions</a><div class="card empty">Pick at least two sessions from the list to combine them.</div>`); return; }
+  if (apart(sessions) && comboHidden({ ids: route.ids, sessions })) { setHTML($('combineView'), `<a href="#/" class="back-link">All sessions</a><div class="card empty">These sessions are in different folders, so they aren't combined. Move them to the same folder to see them together.</div>`); return; }
   const plan = buildPlan(sessions, allPayments()), combo = viewedCombo(), archived = isLocked() && !store.readOnly || !!(combo || {}).archivedAt;
   setHTML($('combineView'), `
-    <a href="#/" class="back-link">All sessions</a>
+    ${backHTML(sessions)}
     <div class="session-head"><input id="comboName" class="session-name" maxlength="100" value="${esc(combo ? combo.name : '')}" placeholder="Combined settlement" aria-label="Name of this combined settlement" ${isLocked() ? 'disabled' : ''}>
     <p class="section-hint">${sessions.map(s => `<a href="#/session/${esc(s.id)}">${esc(s.name)}</a>`).join(', ')}. People are matched by name, ignoring capitals.</p></div>
     ${archived ? archivedBannerHTML((combo || sessions[0]).archivedAt, 'combo', comboId(route.ids)) : ''}
@@ -215,6 +217,8 @@ function renderSession() {
   }
   if (openId !== session.id) { openId = session.id; loadForm(session); }
   else if (session.rev !== myRev && !isDirty()) loadForm(session); // changed on another device
+  const back = backTo([session]);
+  $('sessionBack').href = back.href; $('sessionBack').textContent = back.text;
   $('editPanel').disabled = $('sessionName').disabled = $('sessionDesc').disabled = isLocked();
   setHTML($('sessionBanner'), session.archivedAt ? archivedBannerHTML(session.archivedAt, 'session', session.id) : '');
   $('sessionTabs').innerHTML = tabsHTML(TABS, route.tab, `#/session/${session.id}`);
@@ -264,7 +268,7 @@ function settleHTML(plan) {
       <button class="tick" ${canTick ? '' : 'disabled'} data-act="${done ? 'undo' : 'tick'}" ${done ? `data-id="${esc(t.id)}"` : ''} aria-pressed="${done}"
         aria-label="${done ? 'Undo' : 'Mark as paid'}: ${esc(t.from)} to ${esc(t.to)}, ${money(t.amt)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
       <span class="pay-who"><strong>${esc(t.from)}</strong> ${done ? 'paid' : 'pays'} <strong>${esc(t.to)}</strong>
-        ${done ? `${t.note ? `<small>${esc(t.note)}</small>` : ''}<small>${when(t.at)}${canTick ? ` <button class="note-btn" data-act="note" data-id="${esc(t.id)}">${t.note ? 'Edit note' : 'Add note'}</button>` : ''}</small>` : ''}${t.blocked ? `<small class="blocked-text">You blocked this payment, but no allowed route exists.</small>` : ''}</span>
+        ${done ? `${t.note ? `<small>${esc(t.note)}</small>` : ''}<small>${when(t.at)}${canTick ? ` <button class="note-btn" data-act="note" data-id="${esc(t.id)}">${t.note ? 'Edit note' : 'Add note'}</button>` : ''}</small>` : ''}${t.strict ? `<small class="strict-tag">${LOCK} ${strictText(t)}</small>` : ''}${t.blocked ? `<small class="blocked-text">You blocked this payment, but no allowed route exists.</small>` : ''}</span>
       ${done || !canTick ? `<span class="pay-amt">${money(t.amt)}</span>` : `<label class="pay-amt rupee"><input type="number" min="0.01" max="${t.amt}" step="0.01" value="${t.amt.toFixed(2)}" aria-label="Amount paid"></label>`}
     </li>`;
   return noticesHTML(plan) + `
@@ -286,7 +290,7 @@ function peopleHTML(plan) {
   const line = (rows, text) => rows.map(t => `<li>${text(t)}</li>`).join('');
   return noticesHTML(plan) + `<div class="people-grid">${plan.people.map(p => {
     const owes = p.pays.reduce((a, t) => a + t.amt, 0), due = p.gets.reduce((a, t) => a + t.amt, 0), net = Math.round((due - owes) * 100) / 100;
-    const items = line(p.pays, t => `Pay <strong>${esc(t.to)}</strong> ${money(t.amt)}`) + line(p.gets, t => `Get ${money(t.amt)} from <strong>${esc(t.from)}</strong>`);
+    const items = line(p.pays, t => `Pay <strong>${esc(t.to)}</strong> ${money(t.amt)}${t.strict ? ` <small>${strictText(t)}</small>` : ''}`) + line(p.gets, t => `Get ${money(t.amt)} from <strong>${esc(t.from)}</strong>`);
     const done = line(p.paid, t => `Paid ${esc(t.to)} ${money(t.amt)}`) + line(p.received, t => `Got ${money(t.amt)} from ${esc(t.from)}`);
     return `<section class="card person">
       <h3>${esc(p.name)}</h3>
@@ -328,7 +332,12 @@ const ACTIONS = {
   pick: () => { picking = true; render(); },
   'stop-picking': () => { picking = false; picked.clear(); render(); },
   combine: () => { const ids = [...picked]; picking = false; picked.clear(); keepCombo(ids); },
-  'pick-all': () => { const ids = activeSessions().map(s => s.id); picked = new Set(picked.size === ids.length ? [] : ids); render(); },
+  'pick-all': () => { const ids = inFolder(activeSessions()).map(s => s.id); picked = new Set(picked.size === ids.length ? [] : ids); render(); },
+  'new-folder': () => openFolderForm('new'),
+  'add-to-folder': () => openFolderForm('add'),
+  move: b => openFolderForm('move', findSession(b.dataset.id)),
+  'delete-folder': deleteFolder,
+  'close-folder': () => $('folderDialog').close(),
   'toggle-deleted': () => { showDeleted = !showDeleted; render(); },
   links: () => openDevices(),
   'change-login': () => { $('loginForm').hidden = false; $('loginActions').hidden = true; $('loginPassword').focus(); },
@@ -367,6 +376,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'comboName') renameCombo(e.target.value.trim());
+  if (e.target.id === 'folderName') renameFolder(e.target);
   const id = e.target.dataset.pick;
   if (!id) return;
   if (e.target.checked) picked.add(id); else picked.delete(id);

@@ -83,3 +83,23 @@
 .focused .wire.on path { stroke-width: 4; }
 .focused .session-card:not(.on), .focused .combo-card:not(.on) { opacity: 0.45; }
 .part-of { display: none; }
+
+/* Folders: the tab on top is what tells them apart from sessions */
+.folder-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 30px 16px; margin: 26px 0 22px; }
+.folder-card { --folder: var(--raised); position: relative; display: flex; gap: 18px; background: var(--folder); border-radius: 0 18px 18px 18px; padding: 22px; }
+.folder-card::before { content: ''; position: absolute; left: 0; bottom: calc(100% - 1px); width: 42%; height: 17px; background: var(--folder); border-radius: 12px 0 0 0; clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 100%, 0 100%); }
+.folder-card .coin { background: conic-gradient(var(--coin) calc(var(--part) * 360deg), var(--field-line) 0); }
+.folder-card .session-money { margin: 6px 0 18px; color: var(--muted); }
+.folder-card .face { border-color: var(--folder); }
+.folder-card:hover .session-link { text-decoration: underline; text-underline-offset: 4px; }
+.folder-head { position: relative; margin-bottom: 14px; }
+.folder-head .delete-btn { position: absolute; top: 0; right: 0; }
+#folderFields > p { color: var(--muted); margin: 18px 0 4px; }
+#folderFields > label:not(.pick-row) { display: block; color: var(--muted); margin: 14px 0 4px; }
+#folderNewName { width: 100%; }
+.pick-row { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 6px 2px; cursor: pointer; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.pick-row span { min-width: 0; }
+#folderNewRow { margin-top: 12px; }
+#folderForm .login-error { color: var(--owes); margin: 12px 0 0; }
+#folderFields input[type=radio] { appearance: none; width: 22px; height: 22px; min-height: 0; padding: 0; margin: 0; flex-shrink: 0; border: 2px solid var(--field-line); border-radius: 50%; background: none; cursor: pointer; }
+#folderFields input[type=radio]:checked { border: 7px solid var(--mark); }

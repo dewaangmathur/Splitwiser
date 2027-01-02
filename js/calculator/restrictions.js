@@ -64,8 +64,10 @@ function unblockablePayments(ticked) {
   const groups = readGroups(), debts = readTransfers('debt', customDebtCount), paid = readTransfers('ap', apCounters.global);
   // Amounts that can't be settled yet say nothing about who needs to pay whom
   if (findInputProblems(groups, debts, paid).length) return { stuck: false, keys: new Set() };
-  const balance = computeBalances(groups.filter(g => g.participants.length), debts.filter(d => d.amt), paid.filter(d => d.amt));
-  return findUnblockable(ticked.map(k => { const [from, to] = k.split(KEY_SEP); return { from, to }; }), balance, guardianMap, members);
+  const open = setStrictApart({ debts, paid }), balance = computeBalances(groups.filter(g => g.participants.length), open.debts, open.paid);
+  const limits = findUnblockable(ticked.map(k => { const [from, to] = k.split(KEY_SEP); return { from, to }; }), balance, guardianMap, members);
+  for (const key of open.strict.keys()) if (!ticked.includes(key)) limits.keys.add(key); // a strict due has to be paid directly
+  return limits;
 }
 
 function getCheckedRestrictions() {

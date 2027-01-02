@@ -44,7 +44,7 @@
 
 <main id="sessionView" hidden>
 <div class="session-head">
-  <a href="#/" class="back-link">All sessions</a>
+  <a href="#/" class="back-link" id="sessionBack">All sessions</a>
   <input id="sessionName" class="session-name" maxlength="100" placeholder="Session name" aria-label="Session name">
   <textarea id="sessionDesc" class="session-desc" rows="2" maxlength="1000" placeholder="Description (optional)" aria-label="Session description"></textarea>
 </div>
@@ -77,7 +77,7 @@
 <div class="card">
   <h3>Unequal dues</h3>
   <p class="section-hint">
-    Optional. For money one person owes another outside the equal splits.
+    Optional. For money one person owes another outside the equal splits. Turn on Strict if that person has to pay it directly.
   </p>
   <div id="customDebts"></div>
   <button class="quiet-btn" onclick="addCustomDebt()">Add Custom Debt</button>
@@ -99,6 +99,15 @@
 
 </fieldset>
 </main>
+
+<dialog id="folderDialog" class="modal-box" aria-labelledby="folderTitle">
+  <form id="folderForm">
+    <div class="modal-title" id="folderTitle">New folder</div>
+    <div id="folderFields"></div>
+    <p class="login-error" id="folderError" role="alert"></p>
+    <div class="modal-footer"><button type="button" class="quiet-btn" data-act="close-folder">Cancel</button><button id="folderSubmit">Create folder</button></div>
+  </form>
+</dialog>
 
 <dialog id="linksDialog" class="modal-box" aria-labelledby="linksTitle">
   <div class="modal-title" id="linksTitle">Sync and share</div>
@@ -124,6 +133,17 @@
     <button class="quiet-btn" data-act="owner">Copy my private link</button>
   </section>
   <div class="modal-footer"><button class="quiet-btn" data-act="close-links">Close</button></div>
+</dialog>
+
+<dialog id="strictDialog" class="modal-box" aria-labelledby="strictTitle">
+  <div class="modal-title" id="strictTitle">Make this strict?</div>
+  <p class="strict-text" id="strictText"></p>
+  <ul class="strict-points">
+    <li>It won't go through anyone else, and it won't be cancelled out against other amounts.</li>
+    <li>Everything that isn't strict is still simplified as usual.</li>
+  </ul>
+  <p class="strict-blocked" id="strictBlocked"></p>
+  <div class="modal-footer"><button class="quiet-btn" onclick="document.getElementById('strictDialog').close()">Cancel</button><button onclick="confirmStrict()">Make strict</button></div>
 </dialog>
 
 <!-- ── Payment Restrictions Modal ── -->
@@ -156,6 +176,7 @@
 <script src="js/app/export.js"></script>
 <script src="js/app/history.js"></script>
 <script src="js/app/combined.js"></script>
+<script src="js/app/folders.js"></script>
 <script src="js/app/home.js"></script>
 <script src="js/app/sessions.js"></script>
 <script src="js/app/account.js"></script>
